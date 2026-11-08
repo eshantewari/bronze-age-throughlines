@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { EMPTY_FILTERS, entitiesQuery, filterEntities, type Filters } from "@/lib/entities";
@@ -131,6 +131,5 @@ function Explorer() {
 }
 
 function MissingEntity({ id }: { id?: string }) {
-  useQuery({ ...entitiesQuery(), enabled: false });
   return <p className="text-sm text-muted-foreground">No entity found with ID {id}.</p>;
 }
