@@ -1,0 +1,80 @@
+import type { ReactNode } from "react";
+import { ENTITY_TYPE_LABEL, formatBce, type Entity } from "@/lib/entities";
+import { ConfidenceLabel, EntityTypeBadge, EvidenceBadge } from "./badges";
+import { AliasList, PlaceList, RelationshipList } from "./lists";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-border pt-5">
+      <h2 className="mb-3 text-xs font-sans font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Field({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm">{value ?? <span className="text-muted-foreground">Not recorded</span>}</dd>
+    </div>
+  );
+}
+
+export function EntityDetail({ entity }: { entity: Entity }) {
+  const umbrella = entity.entity_type === "umbrella_term";
+  return (
+    <article className="space-y-6">
+      <header>
+        <EntityTypeBadge type={entity.entity_type} />
+        <h1 className="mt-3 text-3xl leading-tight">{entity.canonical_name}</h1>
+        {entity.subtype && <p className="mt-1 text-muted-foreground">{entity.subtype}</p>}
+        <p className="mt-1 text-xs text-muted-foreground">ID {entity.id}</p>
+      </header>
+
+      {umbrella && (
+        <div className="rounded-md border border-dashed border-umbrella/50 bg-umbrella-soft px-4 py-3 text-sm text-umbrella">
+          This is an umbrella term: a historiographic or ambiguous label, not a single people, society, culture or
+          language. Its constituents are not assumed to share identity.
+        </div>
+      )}
+
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+        <Field label="Entity type" value={ENTITY_TYPE_LABEL[entity.entity_type]} />
+        <Field label="Subtype" value={entity.subtype} />
+        <Field label="Attestation status" value={entity.attestation_status} />
+        <Field label="Date range" value={formatBce(entity.start_year_bce, entity.end_year_bce)} />
+        <Field label="Scope status" value={entity.scope_status} />
+      </dl>
+
+      <Section title="Evidence">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+          <Field label="Entity evidence quality" value={<EvidenceBadge value={entity.entity_evidence_quality} />} />
+          <Field label="Provenance confidence" value={<ConfidenceLabel value={entity.provenance_confidence} />} />
+        </dl>
+      </Section>
+
+      <Section title="Notes & qualifications">
+        {entity.notes ? (
+          <p className="font-serif text-[15px] leading-relaxed">{entity.notes}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">No notes recorded.</p>
+        )}
+      </Section>
+
+      <Section title="Places & regions">
+        <PlaceList places={entity.places} />
+      </Section>
+
+      <Section title="Names & aliases">
+        <AliasList names={entity.names} />
+      </Section>
+
+      <Section title="Relationships">
+        <RelationshipList entityId={entity.id} />
+      </Section>
+    </article>
+  );
+}
