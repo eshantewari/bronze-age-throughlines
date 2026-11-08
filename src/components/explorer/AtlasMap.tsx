@@ -164,9 +164,55 @@ export default function AtlasMap({
     const syncZoom = () => setZoomedIn(map.getZoom() >= CLUSTER_ZOOM);
     map.on("zoomend", syncZoom);
     map.on("load", () => {
+      map.addSource("contacts", { type: "geojson", data: EMPTY as Feature });
       map.addSource("rels", { type: "geojson", data: EMPTY as Feature });
       map.addSource("moves", { type: "geojson", data: EMPTY as Feature });
       map.addSource("heads", { type: "geojson", data: EMPTY as Feature });
+      // Contact corridors: broad soft undirected band, no arrowheads, ever.
+      // Military contact gets a slightly sharper double-edge casing; everything
+      // else stays diffuse. Opacity carries evidence/confidence, set per feature.
+      map.addLayer({
+        id: "contact-band",
+        type: "line",
+        source: "contacts",
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": "#8a7f70",
+          "line-width": ["get", "bandWidth"],
+          "line-blur": 6,
+          "line-opacity": ["get", "bandOpacity"],
+        } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "contact-casing",
+        type: "line",
+        source: "contacts",
+        filter: ["==", ["get", "family"], "military_contact"],
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": "#6b6255",
+          "line-width": ["+", ["get", "bandWidth"], 3],
+          "line-blur": 0,
+          "line-opacity": ["*", ["get", "bandOpacity"], 0.35],
+        } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "contact-core",
+        type: "line",
+        source: "contacts",
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": "#6b6255",
+          "line-width": 1.4,
+          "line-opacity": ["get", "coreOpacity"],
+        } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "contact-hit",
+        type: "line",
+        source: "contacts",
+        paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 },
+      });
       // Relationship links: hairline, neutral, no arrowheads — subordinate to movement.
       map.addLayer({
         id: "rel-line",
