@@ -356,15 +356,38 @@ export default function AtlasMap({
     };
   }, [entities, zoomedIn]);
 
-  // Selection styling: selected + directly related entities stay bright.
+  // Selection styling: selected + directly related entities stay bright; a label
+  // chip names the selection since most marks are unlabeled by default.
   useEffect(() => {
     const related = new Set(relationships.map((r) => r.other.id));
     for (const { entityId, el } of markers.current) {
+      if (entityId.startsWith("cluster:")) {
+        const ids = entityId.slice(8).split(",");
+        el.classList.toggle("is-dimmed", !!selectedId && !ids.includes(selectedId) && !ids.some((i) => related.has(i)));
+        continue;
+      }
       el.classList.toggle("is-selected", entityId === selectedId);
       el.classList.toggle("is-related", related.has(entityId));
       el.classList.toggle("is-dimmed", !!selectedId && entityId !== selectedId && !related.has(entityId));
     }
-  }, [selectedId, entities, relationships]);
+    labelRef.current?.remove();
+    labelRef.current = null;
+    const map = mapRef.current;
+    const sel = selectedId ? allEntities.find((e) => e.id === selectedId) : null;
+    const anchor = sel ? entityAnchor(sel) : null;
+    if (map && sel && anchor) {
+      const el = document.createElement("div");
+      el.className = "tl-label";
+      el.textContent = sel.canonical_name;
+      labelRef.current = new mapboxgl.Marker({ element: el, offset: [0, 20], anchor: "top" })
+        .setLngLat(anchor)
+        .addTo(map);
+    }
+    return () => {
+      labelRef.current?.remove();
+      labelRef.current = null;
+    };
+  }, [selectedId, entities, relationships, allEntities, zoomedIn]);
 
   // Relationship lines for the selected entity only.
   useEffect(() => {
