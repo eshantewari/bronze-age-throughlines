@@ -13,6 +13,8 @@ import {
 import { ConfidenceLabel, EntityTypeBadge, EvidenceBadge } from "./badges";
 import { cn } from "@/lib/utils";
 
+const SOURCE_ANCHOR_NOTE = "Candidate V0.1 source anchor; row-level citation refinement pending.";
+
 export function PlaceList({ places, compact }: { places: PlaceLink[]; compact?: boolean }) {
   if (!places.length) return <p className="text-sm text-muted-foreground">No regions recorded.</p>;
   if (compact)
@@ -138,6 +140,9 @@ export function RelationshipList({ entityId }: { entityId: string }) {
               ))}
             </ul>
           )}
+          {r.sources.length > 0 && (
+            <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
+          )}
         </li>
       ))}
     </ul>
@@ -178,6 +183,9 @@ export function MovementList({ entityId }: { entityId: string }) {
                 </li>
               ))}
             </ul>
+          )}
+          {m.sources.length > 0 && (
+            <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
           )}
         </li>
       ))}

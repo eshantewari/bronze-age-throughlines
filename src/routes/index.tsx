@@ -4,6 +4,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import {
   EMPTY_FILTERS,
+  ENTITY_TYPES,
   TIMELINE_MAX_BCE,
   TIMELINE_MIN_BCE,
   entitiesQuery,
@@ -11,6 +12,7 @@ import {
   movementsQuery,
   overlapsWindow,
   relationshipsQuery,
+  type EntityType,
   type Filters,
 } from "@/lib/entities";
 import { EntityDetail } from "@/components/explorer/EntityDetail";
@@ -70,6 +72,14 @@ function Atlas() {
   const navigate = useNavigate({ from: "/" });
   const isMobile = useIsMobile();
   const visible = useMemo(() => filterEntities(entities, filters), [entities, filters]);
+  // Per-kind counts reflect every filter except the kind filter itself, so the
+  // numbers stay useful while toggling kinds.
+  const typeCounts = useMemo(() => {
+    const base = filterEntities(entities, { ...filters, types: [] });
+    const counts = Object.fromEntries(ENTITY_TYPES.map((t) => [t, 0])) as Record<EntityType, number>;
+    for (const e of base) counts[e.entity_type] += 1;
+    return counts;
+  }, [entities, filters]);
   const selected = entities.find((e) => e.id === selectedId) ?? null;
   const { data: movementData } = useQuery(movementsQuery());
   const { data: relData } = useQuery({ ...relationshipsQuery(selectedId ?? ""), enabled: !!selectedId });
@@ -107,7 +117,13 @@ function Atlas() {
       <h1 className="sr-only">THROUGHlines — Bronze Age atlas</h1>
 
       <div className="pointer-events-none absolute left-4 top-4 z-10">
-        <ControlPanel filters={filters} onChange={setFilters} count={visible.length} total={entities.length} />
+        <ControlPanel
+          filters={filters}
+          onChange={setFilters}
+          count={visible.length}
+          total={entities.length}
+          typeCounts={typeCounts}
+        />
       </div>
 
       <div

@@ -6,6 +6,8 @@ import {
   ENTITY_TYPE_LABEL,
   EVIDENCE_LABEL,
   EVIDENCE_LEVELS,
+  SCOPE_LABEL,
+  SCOPE_STATUSES,
   TIMELINE_MAX_BCE,
   TIMELINE_MIN_BCE,
   type EntityType,
@@ -30,11 +32,14 @@ export function ControlPanel({
   onChange,
   count,
   total,
+  typeCounts,
 }: {
   filters: Filters;
   onChange: (f: Filters) => void;
   count: number;
   total: number;
+  /** Visible entities per entity type, after the other filters. */
+  typeCounts: Record<EntityType, number>;
 }) {
   const [open, setOpen] = useState(true);
   useEffect(() => {
@@ -101,11 +106,38 @@ export function ControlPanel({
                     )}
                   >
                     <TypeGlyph type={t} />
-                    {ENTITY_TYPE_LABEL[t]}
+                    <span className="flex-1">{ENTITY_TYPE_LABEL[t]}</span>
+                    <span className="text-xs tabular-nums text-muted-foreground">{typeCounts[t]}</span>
                   </button>
                 );
               })}
             </div>
+          </div>
+          <div>
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Scope
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {SCOPE_STATUSES.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={filters.scope.includes(v)}
+                  onClick={() => onChange({ ...filters, scope: toggle(filters.scope, v) })}
+                  className={cn(
+                    "rounded-sm border px-2 py-1 text-xs transition-colors",
+                    filters.scope.includes(v)
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {SCOPE_LABEL[v]}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+              Boundary entities sit at the edge of the Bronze Age world or its ontology.
+            </p>
           </div>
           <div>
             <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -137,11 +169,11 @@ export function ControlPanel({
         <span data-testid="result-count">
           <span className="font-medium text-foreground">{count}</span> of {total} on map
         </span>
-        {(filters.search || filters.types.length > 0 || filters.evidence.length > 0) && (
+        {(filters.search || filters.types.length > 0 || filters.evidence.length > 0 || filters.scope.length > 0) && (
           <button
             type="button"
             className="underline-offset-4 hover:text-foreground hover:underline"
-            onClick={() => onChange({ ...filters, search: "", types: [], evidence: [] })}
+            onClick={() => onChange({ ...filters, search: "", types: [], evidence: [], scope: [] })}
           >
             Clear
           </button>
@@ -255,14 +287,16 @@ export function Legend() {
               ))}
             </div>
           </div>
-          <p className="leading-relaxed text-muted-foreground">
-            Map positions represent approximate regional associations, not precise historical borders.
-          </p>
           <div className="space-y-1">
-            <p className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full bg-evidence-green/60" /> Movement corridor</p>
-            <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-dashed border-foreground/60" /> Proposed / spread</p>
+            <p className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full bg-evidence-green/60" /> Population-linked expansion</p>
+            <p className="flex items-center gap-2"><span className="inline-block w-6 border-t-2 border-dotted border-foreground/70" /> Cultural spread (not migration)</p>
+            <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-dashed border-foreground/60" /> Proposed migration (tentative)</p>
             <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-muted-foreground/70" /> Relationship (not movement)</p>
           </div>
+          <p className="leading-relaxed text-muted-foreground">
+            Points are approximate regional anchors, not borders. Archaeological cultures, languages,
+            populations and societies are distinct constructs — visual proximity does not imply identity.
+          </p>
         </div>
       )}
     </div>

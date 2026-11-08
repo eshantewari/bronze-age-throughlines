@@ -74,7 +74,10 @@ const INITIAL_BOUNDS: [[number, number], [number, number]] = [
   [0, 22],
   [108, 52],
 ];
-const FAN_RADIUS = 16;
+/** Below this zoom, co-located entities collapse into a countable cluster dot. */
+const CLUSTER_ZOOM = 3.4;
+/** Fan radius grows with group size so fanned marks stay separable. */
+const fanRadius = (n: number) => Math.min(14 + n * 5, 56);
 
 function escape(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -122,11 +125,13 @@ export default function AtlasMap({
   relationships,
 }: Props) {
   const [ready, setReady] = useState(false);
+  const [zoomedIn, setZoomedIn] = useState(false);
   const dataRef = useRef({ movements, relationships });
   dataRef.current = { movements, relationships };
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<{ entityId: string; marker: mapboxgl.Marker; el: HTMLElement }[]>([]);
+  const labelRef = useRef<mapboxgl.Marker | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -149,6 +154,8 @@ export default function AtlasMap({
     map.touchZoomRotate.disableRotation();
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
     map.on("style.load", () => tune(map));
+    const syncZoom = () => setZoomedIn(map.getZoom() >= CLUSTER_ZOOM);
+    map.on("zoomend", syncZoom);
     map.on("load", () => {
       map.addSource("rels", { type: "geojson", data: EMPTY as Feature });
       map.addSource("moves", { type: "geojson", data: EMPTY as Feature });
@@ -251,6 +258,7 @@ export default function AtlasMap({
         map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
       }
+      syncZoom();
       setReady(true);
     });
     mapRef.current = map;
@@ -260,7 +268,8 @@ export default function AtlasMap({
     };
   }, []);
 
-  // Build marks for currently visible entities.
+  // Build marks for currently visible entities. Zoomed out, co-located entities
+  // collapse into a cluster dot; zooming in (or clicking a cluster) fans them out.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -277,15 +286,47 @@ export default function AtlasMap({
     const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "tl-popup" });
 
     for (const group of byPlace.values()) {
+      const n = group.length;
+      const { lat, lon } = group[0]!;
+
+      if (!zoomedIn && n > 1) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "tl-cluster";
+        el.textContent = String(n);
+        el.setAttribute("aria-label", `${n} entities at ${group[0]!.entity.places.find((p) => p.lat !== null)?.place_name ?? "this region"} — zoom in to explore`);
+        el.addEventListener("mouseenter", () => {
+          popup
+            .setLngLat([lon, lat])
+            .setHTML(
+              `<div class="tl-pop-name">${n} entities here</div><div class="tl-pop-meta">${group
+                .slice(0, 4)
+                .map((g) => escape(g.entity.canonical_name))
+                .join(", ")}${n > 4 ? "…" : ""}</div><div class="tl-pop-meta">Click to zoom in</div>`,
+            )
+            .addTo(map);
+        });
+        el.addEventListener("mouseleave", () => popup.remove());
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          popup.remove();
+          map.easeTo({ center: [lon, lat], zoom: CLUSTER_ZOOM + 0.75, duration: 600 });
+        });
+        const marker = new mapboxgl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+        markers.current.push({ entityId: `cluster:${group.map((g) => g.entity.id).join(",")}`, marker, el });
+        continue;
+      }
+
+      const radius = fanRadius(n);
       group.forEach(({ entity, lat, lon }, i) => {
-        const n = group.length;
         const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
-        const offset: [number, number] = n > 1 ? [Math.cos(angle) * FAN_RADIUS, Math.sin(angle) * FAN_RADIUS] : [0, 0];
+        const offset: [number, number] = n > 1 ? [Math.cos(angle) * radius, Math.sin(angle) * radius] : [0, 0];
         const el = document.createElement("button");
         el.type = "button";
         el.className = "tl-mark";
         el.dataset["type"] = entity.entity_type;
         el.dataset["evidence"] = entity.entity_evidence_quality ?? "none";
+        el.dataset["scope"] = entity.scope_status ?? "core";
         el.dataset["entity"] = entity.id;
         el.setAttribute("aria-label", `${entity.canonical_name}, ${ENTITY_TYPE_LABEL[entity.entity_type]}`);
         el.innerHTML = '<span class="tl-mark-shape"></span>';
@@ -313,17 +354,40 @@ export default function AtlasMap({
     return () => {
       popup.remove();
     };
-  }, [entities]);
+  }, [entities, zoomedIn]);
 
-  // Selection styling: selected + directly related entities stay bright.
+  // Selection styling: selected + directly related entities stay bright; a label
+  // chip names the selection since most marks are unlabeled by default.
   useEffect(() => {
     const related = new Set(relationships.map((r) => r.other.id));
     for (const { entityId, el } of markers.current) {
+      if (entityId.startsWith("cluster:")) {
+        const ids = entityId.slice(8).split(",");
+        el.classList.toggle("is-dimmed", !!selectedId && !ids.includes(selectedId) && !ids.some((i) => related.has(i)));
+        continue;
+      }
       el.classList.toggle("is-selected", entityId === selectedId);
       el.classList.toggle("is-related", related.has(entityId));
       el.classList.toggle("is-dimmed", !!selectedId && entityId !== selectedId && !related.has(entityId));
     }
-  }, [selectedId, entities, relationships]);
+    labelRef.current?.remove();
+    labelRef.current = null;
+    const map = mapRef.current;
+    const sel = selectedId ? allEntities.find((e) => e.id === selectedId) : null;
+    const anchor = sel ? entityAnchor(sel) : null;
+    if (map && sel && anchor) {
+      const el = document.createElement("div");
+      el.className = "tl-label";
+      el.textContent = sel.canonical_name;
+      labelRef.current = new mapboxgl.Marker({ element: el, offset: [0, 20], anchor: "top" })
+        .setLngLat(anchor)
+        .addTo(map);
+    }
+    return () => {
+      labelRef.current?.remove();
+      labelRef.current = null;
+    };
+  }, [selectedId, entities, relationships, allEntities, zoomedIn]);
 
   // Relationship lines for the selected entity only.
   useEffect(() => {

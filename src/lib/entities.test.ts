@@ -58,6 +58,14 @@ describe("filterEntities", () => {
     expect(filterEntities(all, { ...EMPTY_FILTERS, evidence: ["green"] }).map((e) => e.id)).toEqual(["A001"]);
     expect(filterEntities(all, { ...EMPTY_FILTERS, confidence: ["low"] }).map((e) => e.id)).toEqual(["L015", "U001"]);
   });
+  it("filters by core/boundary scope", () => {
+    const scoped = [
+      base({ id: "A001", scope_status: "core" }),
+      base({ id: "P101", scope_status: "boundary" }),
+    ];
+    expect(filterEntities(scoped, { ...EMPTY_FILTERS, scope: ["boundary"] }).map((e) => e.id)).toEqual(["P101"]);
+    expect(filterEntities(scoped, { ...EMPTY_FILTERS, scope: ["core"] }).map((e) => e.id)).toEqual(["A001"]);
+  });
   it("BCE range keeps overlapping entities", () => {
     expect(filterEntities(all, { ...EMPTY_FILTERS, fromBce: 1500, toBce: 1200 }).map((e) => e.id)).toEqual([
       "L015",

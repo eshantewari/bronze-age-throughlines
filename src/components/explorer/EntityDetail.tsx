@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ENTITY_TYPE_LABEL, formatBce, type Entity } from "@/lib/entities";
+import { ENTITY_TYPE_LABEL, formatBce, isSupplementalCandidate, type Entity } from "@/lib/entities";
 import { ConfidenceLabel, EntityTypeBadge, EvidenceBadge } from "./badges";
 import { AliasList, MovementList, PlaceList, RelationshipList, SourceList } from "./lists";
 
@@ -30,12 +30,12 @@ export function EntityDetail({ entity }: { entity: Entity }) {
       <header>
         <div className="flex flex-wrap items-center gap-2">
           <EntityTypeBadge type={entity.entity_type} />
-          {entity.scope_status === "candidate relationship target" && (
+          {isSupplementalCandidate(entity) && (
             <span
-              title="Provisional target added for testing; not yet approved in the master ontology."
+              title="Supplemental candidate added for the V0.1 candidate review; not yet part of the approved master ontology."
               className="rounded-sm border border-dashed border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground"
             >
-              Candidate
+              Supplemental candidate
             </span>
           )}
         </div>
