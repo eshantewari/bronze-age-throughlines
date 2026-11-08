@@ -292,6 +292,22 @@ export default function AtlasMap({
           .addTo(map);
         onSelectRef.current(m.entity_id);
       });
+      map.on("click", "contact-hit", (ev) => {
+        const id = (ev.features?.[0] as Feature)?.properties?.["id"];
+        const c = dataRef.current.contacts.find((x) => x.id === id);
+        if (!c) return;
+        pop
+          .setLngLat(ev.lngLat)
+          .setHTML(
+            `<div class="tl-pop-type">Contact · ${escape(c.label)}</div>
+             <div class="tl-pop-name">${escape(c.a.canonical_name)} ↔ ${escape(c.b.canonical_name)}</div>
+             <div class="tl-pop-meta">${formatBce(c.start_year_bce, c.end_year_bce)}${c.evidence_quality ? ` · ${EVIDENCE_LABEL[c.evidence_quality]}` : ""}${c.provenance_confidence ? ` · ${c.provenance_confidence} confidence` : ""}</div>
+             ${c.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(c.qualification)}</div>` : ""}
+             ${srcHtml(c.sources)}
+             <div class="tl-pop-meta" style="margin-top:4px;font-style:italic">Contact does not imply migration.</div>`,
+          )
+          .addTo(map);
+      });
       map.on("click", "rel-hit", (ev) => {
         const id = (ev.features?.[0] as Feature)?.properties?.["id"];
         const r = dataRef.current.relationships.find((x) => x.id === id);
@@ -307,7 +323,7 @@ export default function AtlasMap({
           )
           .addTo(map);
       });
-      for (const l of ["move-hit", "rel-hit"]) {
+      for (const l of ["move-hit", "rel-hit", "contact-hit"]) {
         map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
       }
