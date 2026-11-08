@@ -74,7 +74,10 @@ const INITIAL_BOUNDS: [[number, number], [number, number]] = [
   [0, 22],
   [108, 52],
 ];
-const FAN_RADIUS = 16;
+/** Below this zoom, co-located entities collapse into a countable cluster dot. */
+const CLUSTER_ZOOM = 3.4;
+/** Fan radius grows with group size so fanned marks stay separable. */
+const fanRadius = (n: number) => Math.min(14 + n * 5, 56);
 
 function escape(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -122,11 +125,13 @@ export default function AtlasMap({
   relationships,
 }: Props) {
   const [ready, setReady] = useState(false);
+  const [zoomedIn, setZoomedIn] = useState(false);
   const dataRef = useRef({ movements, relationships });
   dataRef.current = { movements, relationships };
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<{ entityId: string; marker: mapboxgl.Marker; el: HTMLElement }[]>([]);
+  const labelRef = useRef<mapboxgl.Marker | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -149,6 +154,8 @@ export default function AtlasMap({
     map.touchZoomRotate.disableRotation();
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
     map.on("style.load", () => tune(map));
+    const syncZoom = () => setZoomedIn(map.getZoom() >= CLUSTER_ZOOM);
+    map.on("zoomend", syncZoom);
     map.on("load", () => {
       map.addSource("rels", { type: "geojson", data: EMPTY as Feature });
       map.addSource("moves", { type: "geojson", data: EMPTY as Feature });
