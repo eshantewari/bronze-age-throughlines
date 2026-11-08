@@ -7,6 +7,7 @@ import {
   relationshipsQuery,
   entitySourcesQuery,
   movementsQuery,
+  contactsQuery,
   type EntityName,
   type PlaceLink,
 } from "@/lib/entities";
@@ -146,6 +147,63 @@ export function RelationshipList({ entityId }: { entityId: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+export function ContactList({ entityId }: { entityId: string }) {
+  const { data, isPending } = useQuery(contactsQuery());
+  if (isPending) return <p className="text-sm text-muted-foreground">Loading contacts…</p>;
+  const items = (data ?? []).filter((c) => c.a.id === entityId || c.b.id === entityId);
+  if (!items.length) return <p className="text-sm text-muted-foreground">No sourced contacts recorded.</p>;
+  return (
+    <div className="space-y-3">
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Contact indicates evidence of interaction; it does not imply migration or directional influence.
+      </p>
+      <ul className="space-y-3">
+        {items.map((c) => {
+          const other = c.a.id === entityId ? c.b : c.a;
+          return (
+            <li key={c.id} className="rounded-md border border-border p-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted-foreground">{c.label}</span>
+                <Link to="/entity/$id" params={{ id: other.id }} className="font-medium underline-offset-4 hover:underline">
+                  {other.canonical_name}
+                </Link>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <EvidenceBadge value={c.evidence_quality} />
+                <ConfidenceLabel value={c.provenance_confidence} />
+                {(c.start_year_bce ?? c.end_year_bce) !== null && (
+                  <span className="text-xs text-muted-foreground">{formatBce(c.start_year_bce, c.end_year_bce)}</span>
+                )}
+              </div>
+              {c.qualification && <p className="mt-2 text-sm">{c.qualification}</p>}
+              {c.notes && <p className="mt-1 text-sm text-muted-foreground">{c.notes}</p>}
+              {c.sources.length > 0 && (
+                <ul className="mt-2 text-xs text-muted-foreground">
+                  {c.sources.map((s) => (
+                    <li key={s.id}>
+                      {s.url ? (
+                        <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                          {s.title}
+                        </a>
+                      ) : (
+                        s.title
+                      )}
+                      {s.citation_detail && `, ${s.citation_detail}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {c.sources.length > 0 && (
+                <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

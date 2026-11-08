@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ENTITY_TYPE_LABEL, formatBce, isSupplementalCandidate, type Entity } from "@/lib/entities";
 import { ConfidenceLabel, EntityTypeBadge, EvidenceBadge } from "./badges";
-import { AliasList, MovementList, PlaceList, RelationshipList, SourceList } from "./lists";
+import { AliasList, ContactList, MovementList, PlaceList, RelationshipList, SourceList } from "./lists";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -83,6 +83,10 @@ export function EntityDetail({ entity }: { entity: Entity }) {
 
       <Section title="Relationships">
         <RelationshipList entityId={entity.id} />
+      </Section>
+
+      <Section title="Contacts">
+        <ContactList entityId={entity.id} />
       </Section>
 
       <Section title="Movements">

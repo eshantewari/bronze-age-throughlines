@@ -12,6 +12,7 @@ import {
   TIMELINE_MIN_BCE,
   type EntityType,
   type Filters,
+  type LayerVisibility,
 } from "@/lib/entities";
 import { cn } from "@/lib/utils";
 
@@ -27,12 +28,21 @@ function toggle<T>(arr: T[], v: T) {
   return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
 }
 
+const LAYER_LABEL: Record<keyof LayerVisibility, string> = {
+  entities: "Entities",
+  contacts: "Contacts",
+  movements: "Movements",
+  relationships: "Relationships",
+};
+
 export function ControlPanel({
   filters,
   onChange,
   count,
   total,
   typeCounts,
+  layers,
+  onLayersChange,
 }: {
   filters: Filters;
   onChange: (f: Filters) => void;
@@ -40,6 +50,8 @@ export function ControlPanel({
   total: number;
   /** Visible entities per entity type, after the other filters. */
   typeCounts: Record<EntityType, number>;
+  layers: LayerVisibility;
+  onLayersChange: (l: LayerVisibility) => void;
 }) {
   const [open, setOpen] = useState(true);
   useEffect(() => {
@@ -89,6 +101,29 @@ export function ControlPanel({
 
       {open && (
         <div className="space-y-4 border-t border-border px-4 py-3.5">
+          <div>
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Layers
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.keys(LAYER_LABEL) as (keyof LayerVisibility)[]).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={layers[k]}
+                  onClick={() => onLayersChange({ ...layers, [k]: !layers[k] })}
+                  className={cn(
+                    "rounded-sm border px-2 py-1 text-xs transition-colors",
+                    layers[k]
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {LAYER_LABEL[k]}
+                </button>
+              ))}
+            </div>
+          </div>
           <div>
             <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Kind</p>
             <div className="space-y-0.5">
@@ -291,11 +326,13 @@ export function Legend() {
             <p className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full bg-evidence-green/60" /> Population-linked expansion</p>
             <p className="flex items-center gap-2"><span className="inline-block w-6 border-t-2 border-dotted border-foreground/70" /> Cultural spread (not migration)</p>
             <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-dashed border-foreground/60" /> Proposed migration (tentative)</p>
+            <p className="flex items-center gap-2"><span className="inline-block h-2.5 w-6 rounded-full bg-muted-foreground/25 blur-[1px]" /> Contact / interaction (undirected)</p>
             <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-muted-foreground/70" /> Relationship (not movement)</p>
           </div>
           <p className="leading-relaxed text-muted-foreground">
             Points are approximate regional anchors, not borders. Archaeological cultures, languages,
             populations and societies are distinct constructs — visual proximity does not imply identity.
+            Contact indicates evidence of interaction; it does not imply migration or directional influence.
           </p>
         </div>
       )}

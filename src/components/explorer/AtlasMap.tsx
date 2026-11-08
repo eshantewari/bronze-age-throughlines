@@ -6,7 +6,9 @@ import {
   EVIDENCE_LABEL,
   entityAnchor,
   formatBce,
+  type ContactView,
   type Entity,
+  type LayerVisibility,
   type Movement,
   type RelationshipView,
 } from "@/lib/entities";
@@ -18,12 +20,15 @@ interface Props {
   /** Right-hand padding (px) to keep the selection clear of the drawer. */
   rightInset: number;
   bottomInset: number;
-  /** All entities, used to locate relationship endpoints. */
+  /** All entities, used to locate relationship and contact endpoints. */
   allEntities: Entity[];
   /** Movements already filtered to the timeline window. */
   movements: Movement[];
   /** Relationships of the selected entity (from relationship_assertions only). */
   relationships: RelationshipView[];
+  /** Contact assertions already filtered to the timeline window. */
+  contacts: ContactView[];
+  layers: LayerVisibility;
 }
 
 const EVIDENCE_HEX: Record<string, string> = { green: "#5a8a68", yellow: "#a8853c", red: "#a85a44", none: "#8a7f70" };
@@ -123,11 +128,13 @@ export default function AtlasMap({
   allEntities,
   movements,
   relationships,
+  contacts,
+  layers,
 }: Props) {
   const [ready, setReady] = useState(false);
   const [zoomedIn, setZoomedIn] = useState(false);
-  const dataRef = useRef({ movements, relationships });
-  dataRef.current = { movements, relationships };
+  const dataRef = useRef({ movements, relationships, contacts });
+  dataRef.current = { movements, relationships, contacts };
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<{ entityId: string; marker: mapboxgl.Marker; el: HTMLElement }[]>([]);
@@ -157,9 +164,55 @@ export default function AtlasMap({
     const syncZoom = () => setZoomedIn(map.getZoom() >= CLUSTER_ZOOM);
     map.on("zoomend", syncZoom);
     map.on("load", () => {
+      map.addSource("contacts", { type: "geojson", data: EMPTY as Feature });
       map.addSource("rels", { type: "geojson", data: EMPTY as Feature });
       map.addSource("moves", { type: "geojson", data: EMPTY as Feature });
       map.addSource("heads", { type: "geojson", data: EMPTY as Feature });
+      // Contact corridors: broad soft undirected band, no arrowheads, ever.
+      // Military contact gets a slightly sharper double-edge casing; everything
+      // else stays diffuse. Opacity carries evidence/confidence, set per feature.
+      map.addLayer({
+        id: "contact-band",
+        type: "line",
+        source: "contacts",
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": "#8a7f70",
+          "line-width": ["get", "bandWidth"],
+          "line-blur": 6,
+          "line-opacity": ["get", "bandOpacity"],
+        } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "contact-casing",
+        type: "line",
+        source: "contacts",
+        filter: ["==", ["get", "family"], "military_contact"],
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": "#6b6255",
+          "line-width": ["+", ["get", "bandWidth"], 3],
+          "line-blur": 0,
+          "line-opacity": ["*", ["get", "bandOpacity"], 0.35],
+        } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "contact-core",
+        type: "line",
+        source: "contacts",
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": "#6b6255",
+          "line-width": 1.4,
+          "line-opacity": ["get", "coreOpacity"],
+        } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "contact-hit",
+        type: "line",
+        source: "contacts",
+        paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 },
+      });
       // Relationship links: hairline, neutral, no arrowheads — subordinate to movement.
       map.addLayer({
         id: "rel-line",
@@ -239,6 +292,22 @@ export default function AtlasMap({
           .addTo(map);
         onSelectRef.current(m.entity_id);
       });
+      map.on("click", "contact-hit", (ev) => {
+        const id = (ev.features?.[0] as Feature)?.properties?.["id"];
+        const c = dataRef.current.contacts.find((x) => x.id === id);
+        if (!c) return;
+        pop
+          .setLngLat(ev.lngLat)
+          .setHTML(
+            `<div class="tl-pop-type">Contact · ${escape(c.label)}</div>
+             <div class="tl-pop-name">${escape(c.a.canonical_name)} ↔ ${escape(c.b.canonical_name)}</div>
+             <div class="tl-pop-meta">${formatBce(c.start_year_bce, c.end_year_bce)}${c.evidence_quality ? ` · ${EVIDENCE_LABEL[c.evidence_quality]}` : ""}${c.provenance_confidence ? ` · ${c.provenance_confidence} confidence` : ""}</div>
+             ${c.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(c.qualification)}</div>` : ""}
+             ${srcHtml(c.sources)}
+             <div class="tl-pop-meta" style="margin-top:4px;font-style:italic">Contact does not imply migration.</div>`,
+          )
+          .addTo(map);
+      });
       map.on("click", "rel-hit", (ev) => {
         const id = (ev.features?.[0] as Feature)?.properties?.["id"];
         const r = dataRef.current.relationships.find((x) => x.id === id);
@@ -254,7 +323,7 @@ export default function AtlasMap({
           )
           .addTo(map);
       });
-      for (const l of ["move-hit", "rel-hit"]) {
+      for (const l of ["move-hit", "rel-hit", "contact-hit"]) {
         map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
       }
@@ -408,6 +477,56 @@ export default function AtlasMap({
       }
     (map.getSource("rels") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
   }, [ready, relationships, selectedId, allEntities]);
+
+  // Contact corridors within the timeline window. Undirected: no arrowheads.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const BAND_BASE: Record<string, number> = { green: 0.3, yellow: 0.18, red: 0.1, none: 0.14 };
+    const features: Feature[] = [];
+    for (const c of contacts) {
+      const ea = allEntities.find((e) => e.id === c.a.id);
+      const eb = allEntities.find((e) => e.id === c.b.id);
+      const a = ea ? entityAnchor(ea) : null;
+      const b = eb ? entityAnchor(eb) : null;
+      if (!a || !b) continue;
+      const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      // Close endpoints read as a shared contact zone; far ones as a narrower corridor.
+      const bandWidth = Math.min(22, Math.max(10, 26 - dist * 0.35));
+      const conf = c.provenance_confidence === "low" ? 0.55 : c.provenance_confidence === "medium" ? 0.8 : 1;
+      let opacity = BAND_BASE[c.evidence_quality ?? "none"]! * conf;
+      if (selectedId) {
+        const involved = c.a.id === selectedId || c.b.id === selectedId;
+        opacity = involved ? Math.min(0.45, opacity * 1.5) : opacity * 0.25;
+      }
+      features.push({
+        type: "Feature",
+        properties: {
+          id: c.id,
+          family: c.family,
+          bandWidth,
+          bandOpacity: opacity,
+          coreOpacity: Math.min(0.6, opacity * 2.2),
+        },
+        geometry: { type: "LineString", coordinates: curve(a, b, 0.1) },
+      });
+    }
+    (map.getSource("contacts") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
+  }, [ready, contacts, selectedId, allEntities]);
+
+  // Layer toggles: entities (markers), contacts, movements, relationships.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const set = (id: string, on: boolean) => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    };
+    for (const id of ["contact-band", "contact-casing", "contact-core", "contact-hit"]) set(id, layers.contacts);
+    for (const id of ["move-corridor", "move-dashed", "move-dotted", "move-head", "move-hit"]) set(id, layers.movements);
+    for (const id of ["rel-line", "rel-hit"]) set(id, layers.relationships);
+    for (const { el } of markers.current) el.style.display = layers.entities ? "" : "none";
+    if (labelRef.current) labelRef.current.getElement().style.display = layers.entities ? "" : "none";
+  }, [ready, layers, entities, zoomedIn, selectedId]);
 
   // Movements within the timeline window.
   useEffect(() => {

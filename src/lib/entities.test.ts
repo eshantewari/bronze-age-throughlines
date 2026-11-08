@@ -84,7 +84,16 @@ describe("relationshipLabel", () => {
   });
 });
 
-import { overlapsWindow as ow } from "./entities";
+import { CONTACT_FAMILY_SET, overlapsWindow as ow } from "./entities";
+describe("contact families", () => {
+  it("recognizes the six contact families and rejects others", () => {
+    expect(CONTACT_FAMILY_SET.has("trade_exchange")).toBe(true);
+    expect(CONTACT_FAMILY_SET.has("military_contact")).toBe(true);
+    expect(CONTACT_FAMILY_SET.has("technological_exchange")).toBe(true);
+    expect(CONTACT_FAMILY_SET.has("descent")).toBe(false);
+    expect(CONTACT_FAMILY_SET.size).toBe(6);
+  });
+});
 describe("movement timeline window", () => {
   it("Yamnaya 3300–2500 shows at 3000 but not 2000", () => {
     expect(ow(3300, 2500, 3000, 3000)).toBe(true);
