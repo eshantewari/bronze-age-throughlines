@@ -61,7 +61,7 @@ function arrowHead(pts: LngLat[], size: number): LngLat[] {
 
 const STYLE_PAINT: Record<string, { width: number; blur: number; alpha: number }> = {
   solid_arrow: { width: 9, blur: 1, alpha: 0.42 },
-  soft_arrow: { width: 18, blur: 9, alpha: 0.3 },
+  soft_arrow: { width: 20, blur: 8, alpha: 0.55 },
   dashed_arrow: { width: 3, blur: 0, alpha: 0.75 },
   dotted_arrow: { width: 3.5, blur: 0, alpha: 0.75 },
 };
