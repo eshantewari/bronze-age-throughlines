@@ -287,14 +287,16 @@ export function Legend() {
               ))}
             </div>
           </div>
-          <p className="leading-relaxed text-muted-foreground">
-            Map positions represent approximate regional associations, not precise historical borders.
-          </p>
           <div className="space-y-1">
-            <p className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full bg-evidence-green/60" /> Movement corridor</p>
-            <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-dashed border-foreground/60" /> Proposed / spread</p>
+            <p className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full bg-evidence-green/60" /> Population-linked expansion</p>
+            <p className="flex items-center gap-2"><span className="inline-block w-6 border-t-2 border-dotted border-foreground/70" /> Cultural spread (not migration)</p>
+            <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-dashed border-foreground/60" /> Proposed migration (tentative)</p>
             <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-muted-foreground/70" /> Relationship (not movement)</p>
           </div>
+          <p className="leading-relaxed text-muted-foreground">
+            Points are approximate regional anchors, not borders. Archaeological cultures, languages,
+            populations and societies are distinct constructs — visual proximity does not imply identity.
+          </p>
         </div>
       )}
     </div>
