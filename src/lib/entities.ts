@@ -190,6 +190,20 @@ export async function fetchContacts(): Promise<ContactView[]> {
 export const contactsQuery = () =>
   queryOptions({ queryKey: ["contacts"], queryFn: fetchContacts, staleTime: 60_000 });
 
+/** Map layer visibility. Entities are the base historical layer. */
+export interface LayerVisibility {
+  entities: boolean;
+  contacts: boolean;
+  movements: boolean;
+  relationships: boolean;
+}
+export const DEFAULT_LAYERS: LayerVisibility = {
+  entities: true,
+  contacts: true,
+  movements: true,
+  relationships: true,
+};
+
 export interface RelationshipView {
   id: number;
   label: string;
