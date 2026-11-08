@@ -1,7 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { ENTITY_TYPE_LABEL, EVIDENCE_LABEL, formatBce, type Entity } from "@/lib/entities";
+import {
+  ENTITY_TYPE_LABEL,
+  EVIDENCE_LABEL,
+  entityAnchor,
+  formatBce,
+  type Entity,
+  type Movement,
+  type RelationshipView,
+} from "@/lib/entities";
 
 interface Props {
   entities: Entity[];
@@ -10,7 +18,57 @@ interface Props {
   /** Right-hand padding (px) to keep the selection clear of the drawer. */
   rightInset: number;
   bottomInset: number;
+  /** All entities, used to locate relationship endpoints. */
+  allEntities: Entity[];
+  /** Movements already filtered to the timeline window. */
+  movements: Movement[];
+  /** Relationships of the selected entity (from relationship_assertions only). */
+  relationships: RelationshipView[];
 }
+
+const EVIDENCE_HEX: Record<string, string> = { green: "#5a8a68", yellow: "#a8853c", red: "#a85a44", none: "#8a7f70" };
+const EVIDENCE_ALPHA: Record<string, number> = { green: 1, yellow: 0.72, red: 0.5, none: 0.5 };
+
+type LngLat = [number, number];
+
+/** Gentle quadratic curve between two approximate anchors. */
+function curve(a: LngLat, b: LngLat, bend = 0.18, steps = 40): LngLat[] {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const c: LngLat = [(a[0] + b[0]) / 2 - dy * bend, (a[1] + b[1]) / 2 + dx * bend];
+  const pts: LngLat[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    pts.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
+  }
+  return pts;
+}
+
+function arrowHead(pts: LngLat[], size: number): LngLat[] {
+  const tip = pts[pts.length - 1]!;
+  const prev = pts[pts.length - 4]!;
+  const ang = Math.atan2(tip[1] - prev[1], tip[0] - prev[0]);
+  const back: LngLat = [tip[0] - Math.cos(ang) * size, tip[1] - Math.sin(ang) * size];
+  const w = size * 0.6;
+  return [
+    tip,
+    [back[0] + Math.cos(ang + Math.PI / 2) * w, back[1] + Math.sin(ang + Math.PI / 2) * w],
+    [back[0] + Math.cos(ang - Math.PI / 2) * w, back[1] + Math.sin(ang - Math.PI / 2) * w],
+    tip,
+  ];
+}
+
+const STYLE_PAINT: Record<string, { width: number; blur: number; alpha: number }> = {
+  solid_arrow: { width: 9, blur: 1, alpha: 0.42 },
+  soft_arrow: { width: 20, blur: 8, alpha: 0.55 },
+  dashed_arrow: { width: 3, blur: 0, alpha: 0.75 },
+  dotted_arrow: { width: 3.5, blur: 0, alpha: 0.75 },
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Feature = any;
+const EMPTY: { type: "FeatureCollection"; features: Feature[] } = { type: "FeatureCollection", features: [] };
 
 const INITIAL_BOUNDS: [[number, number], [number, number]] = [
   [0, 22],
@@ -53,7 +111,19 @@ function tune(map: mapboxgl.Map) {
   }
 }
 
-export default function AtlasMap({ entities, selectedId, onSelect, rightInset, bottomInset }: Props) {
+export default function AtlasMap({
+  entities,
+  selectedId,
+  onSelect,
+  rightInset,
+  bottomInset,
+  allEntities,
+  movements,
+  relationships,
+}: Props) {
+  const [ready, setReady] = useState(false);
+  const dataRef = useRef({ movements, relationships });
+  dataRef.current = { movements, relationships };
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<{ entityId: string; marker: mapboxgl.Marker; el: HTMLElement }[]>([]);
@@ -79,6 +149,110 @@ export default function AtlasMap({ entities, selectedId, onSelect, rightInset, b
     map.touchZoomRotate.disableRotation();
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
     map.on("style.load", () => tune(map));
+    map.on("load", () => {
+      map.addSource("rels", { type: "geojson", data: EMPTY as Feature });
+      map.addSource("moves", { type: "geojson", data: EMPTY as Feature });
+      map.addSource("heads", { type: "geojson", data: EMPTY as Feature });
+      // Relationship links: hairline, neutral, no arrowheads — subordinate to movement.
+      map.addLayer({
+        id: "rel-line",
+        type: "line",
+        source: "rels",
+        layout: { "line-cap": "round" },
+        paint: { "line-color": "#6b6255", "line-width": 1.3, "line-opacity": 0.75 },
+      });
+      map.addLayer({
+        id: "rel-hit",
+        type: "line",
+        source: "rels",
+        paint: { "line-color": "#000", "line-width": 14, "line-opacity": 0 },
+      });
+      const common = {
+        "line-color": ["get", "color"],
+        "line-width": ["get", "width"],
+        "line-blur": ["get", "blur"],
+        "line-opacity": ["get", "opacity"],
+      };
+      map.addLayer({
+        id: "move-corridor",
+        type: "line",
+        source: "moves",
+        filter: ["in", ["get", "style"], ["literal", ["solid_arrow", "soft_arrow"]]],
+        layout: { "line-cap": "round" },
+        paint: { ...common } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "move-dashed",
+        type: "line",
+        source: "moves",
+        filter: ["==", ["get", "style"], "dashed_arrow"],
+        paint: { ...common, "line-dasharray": [2.5, 2] } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "move-dotted",
+        type: "line",
+        source: "moves",
+        filter: ["==", ["get", "style"], "dotted_arrow"],
+        layout: { "line-cap": "round" },
+        paint: { ...common, "line-dasharray": [0.1, 2.2] } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      });
+      map.addLayer({
+        id: "move-head",
+        type: "fill",
+        source: "heads",
+        paint: { "fill-color": ["get", "color"], "fill-opacity": ["get", "opacity"] },
+      });
+      map.addLayer({
+        id: "move-hit",
+        type: "line",
+        source: "moves",
+        paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 },
+      });
+
+      const pop = new mapboxgl.Popup({ closeButton: true, closeOnClick: true, offset: 8, className: "tl-popup", maxWidth: "300px" });
+      const srcHtml = (list: { title: string; url: string | null }[]) =>
+        list.length
+          ? `<div class="tl-pop-meta">Sources: ${list
+              .map((x) => (x.url ? `<a href="${escape(x.url)}" target="_blank" rel="noreferrer" style="text-decoration:underline">${escape(x.title)}</a>` : escape(x.title)))
+              .join("; ")}</div>`
+          : `<div class="tl-pop-meta">No sources linked.</div>`;
+      map.on("click", "move-hit", (ev) => {
+        const id = (ev.features?.[0] as Feature)?.properties?.["id"];
+        const m = dataRef.current.movements.find((x) => x.id === id);
+        if (!m) return;
+        pop
+          .setLngLat(ev.lngLat)
+          .setHTML(
+            `<div class="tl-pop-type">${escape(m.type_label)} · schematic</div>
+             <div class="tl-pop-name">${escape(m.origin?.name ?? "?")} → ${escape(m.destination?.name ?? "?")}</div>
+             <div class="tl-pop-meta">${formatBce(m.start_year_bce, m.end_year_bce)}${m.evidence_quality ? ` · ${EVIDENCE_LABEL[m.evidence_quality]}` : ""}${m.provenance_confidence ? ` · ${m.provenance_confidence} confidence` : ""}</div>
+             ${m.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(m.qualification)}</div>` : ""}
+             ${srcHtml(m.sources)}`,
+          )
+          .addTo(map);
+        onSelectRef.current(m.entity_id);
+      });
+      map.on("click", "rel-hit", (ev) => {
+        const id = (ev.features?.[0] as Feature)?.properties?.["id"];
+        const r = dataRef.current.relationships.find((x) => x.id === id);
+        if (!r) return;
+        pop
+          .setLngLat(ev.lngLat)
+          .setHTML(
+            `<div class="tl-pop-type">Relationship · ${escape(r.label)}</div>
+             <div class="tl-pop-name">${escape(r.other.canonical_name)}</div>
+             <div class="tl-pop-meta">${formatBce(r.start_year_bce, r.end_year_bce)}${r.evidence_quality ? ` · ${EVIDENCE_LABEL[r.evidence_quality]}` : ""}${r.provenance_confidence ? ` · ${r.provenance_confidence} confidence` : ""}</div>
+             ${r.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(r.qualification)}</div>` : ""}
+             ${srcHtml(r.sources)}`,
+          )
+          .addTo(map);
+      });
+      for (const l of ["move-hit", "rel-hit"]) {
+        map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
+        map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
+      }
+      setReady(true);
+    });
     mapRef.current = map;
     return () => {
       map.remove();
@@ -141,13 +315,68 @@ export default function AtlasMap({ entities, selectedId, onSelect, rightInset, b
     };
   }, [entities]);
 
-  // Selection styling.
+  // Selection styling: selected + directly related entities stay bright.
   useEffect(() => {
+    const related = new Set(relationships.map((r) => r.other.id));
     for (const { entityId, el } of markers.current) {
       el.classList.toggle("is-selected", entityId === selectedId);
-      el.classList.toggle("is-dimmed", !!selectedId && entityId !== selectedId);
+      el.classList.toggle("is-related", related.has(entityId));
+      el.classList.toggle("is-dimmed", !!selectedId && entityId !== selectedId && !related.has(entityId));
     }
-  }, [selectedId, entities]);
+  }, [selectedId, entities, relationships]);
+
+  // Relationship lines for the selected entity only.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const sel = allEntities.find((e) => e.id === selectedId);
+    const a = sel ? entityAnchor(sel) : null;
+    const features: Feature[] = [];
+    if (a)
+      for (const r of relationships) {
+        const o = allEntities.find((e) => e.id === r.other.id);
+        const b = o ? entityAnchor(o) : null;
+        if (!b) continue;
+        const same = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 0.01;
+        // Co-located anchors (e.g. umbrella → member at one region): draw a small loop-free tick instead of nothing.
+        const coords = same ? curve(a, [b[0] + 1.2, b[1] + 0.8], 0.3) : curve(a, b, 0.12);
+        features.push({ type: "Feature", properties: { id: r.id }, geometry: { type: "LineString", coordinates: coords } });
+      }
+    (map.getSource("rels") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
+  }, [ready, relationships, selectedId, allEntities]);
+
+  // Movements within the timeline window.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const lines: Feature[] = [];
+    const heads: Feature[] = [];
+    for (const m of movements) {
+      if (!m.origin || !m.destination || m.origin.lat === null || m.origin.lon === null || m.destination.lat === null || m.destination.lon === null)
+        continue;
+      const a: LngLat = [m.origin.lon, m.origin.lat];
+      const b: LngLat = [m.destination.lon, m.destination.lat];
+      const pts = curve(a, b, 0.15);
+      const p = STYLE_PAINT[m.style] ?? STYLE_PAINT["dashed_arrow"]!;
+      const ev = m.evidence_quality ?? "none";
+      const dim = !!selectedId && m.entity_id !== selectedId ? 0.3 : 1;
+      const opacity = p.alpha * EVIDENCE_ALPHA[ev]! * dim;
+      const color = EVIDENCE_HEX[ev]!;
+      const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      lines.push({
+        type: "Feature",
+        properties: { id: m.id, style: m.style, color, width: p.width, blur: p.blur, opacity },
+        geometry: { type: "LineString", coordinates: pts },
+      });
+      heads.push({
+        type: "Feature",
+        properties: { color, opacity: Math.min(0.85, opacity * 1.6) },
+        geometry: { type: "Polygon", coordinates: [arrowHead(pts, Math.min(3, Math.max(1.2, dist * 0.1)))] },
+      });
+    }
+    (map.getSource("moves") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: lines } as Feature);
+    (map.getSource("heads") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: heads } as Feature);
+  }, [ready, movements, selectedId]);
 
   // Fit to selected entity's footprint.
   useEffect(() => {

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ENTITY_TYPE_LABEL, formatBce, type Entity } from "@/lib/entities";
 import { ConfidenceLabel, EntityTypeBadge, EvidenceBadge } from "./badges";
-import { AliasList, PlaceList, RelationshipList, SourceList } from "./lists";
+import { AliasList, MovementList, PlaceList, RelationshipList, SourceList } from "./lists";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -28,7 +28,17 @@ export function EntityDetail({ entity }: { entity: Entity }) {
   return (
     <article className="space-y-6">
       <header>
-        <EntityTypeBadge type={entity.entity_type} />
+        <div className="flex flex-wrap items-center gap-2">
+          <EntityTypeBadge type={entity.entity_type} />
+          {entity.scope_status === "candidate relationship target" && (
+            <span
+              title="Provisional target added for testing; not yet approved in the master ontology."
+              className="rounded-sm border border-dashed border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground"
+            >
+              Candidate
+            </span>
+          )}
+        </div>
         <h1 className="mt-3 text-3xl leading-tight">{entity.canonical_name}</h1>
         {entity.subtype && <p className="mt-1 text-muted-foreground">{entity.subtype}</p>}
         <p className="mt-1 text-xs text-muted-foreground">ID {entity.id}</p>
@@ -73,6 +83,10 @@ export function EntityDetail({ entity }: { entity: Entity }) {
 
       <Section title="Relationships">
         <RelationshipList entityId={entity.id} />
+      </Section>
+
+      <Section title="Movements">
+        <MovementList entityId={entity.id} />
       </Section>
 
       <SourceList entityId={entity.id} />

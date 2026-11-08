@@ -202,6 +202,7 @@
 .tl-mark[data-evidence="yellow"] .tl-mark-shape { opacity: 0.72; filter: saturate(0.7); }
 .tl-mark[data-evidence="red"] .tl-mark-shape { opacity: 0.4; filter: saturate(0.35); }
 .tl-mark.is-dimmed .tl-mark-shape { opacity: 0.2; }
+.tl-mark.is-related .tl-mark-shape { box-shadow: 0 0 0 3px color-mix(in oklab, var(--foreground) 22%, transparent); }
 .tl-mark.is-hover .tl-mark-shape,
 .tl-mark:focus-visible .tl-mark-shape { outline: 1.5px solid var(--foreground); outline-offset: 3px; }
 .tl-mark[data-type="historical_population"].is-hover .tl-mark-shape { outline-offset: 2px; }

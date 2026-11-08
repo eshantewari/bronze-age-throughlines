@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouter, ClientOnly, type ErrorComponentProps } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -8,6 +8,9 @@ import {
   TIMELINE_MIN_BCE,
   entitiesQuery,
   filterEntities,
+  movementsQuery,
+  overlapsWindow,
+  relationshipsQuery,
   type Filters,
 } from "@/lib/entities";
 import { EntityDetail } from "@/components/explorer/EntityDetail";
@@ -68,11 +71,20 @@ function Atlas() {
   const isMobile = useIsMobile();
   const visible = useMemo(() => filterEntities(entities, filters), [entities, filters]);
   const selected = entities.find((e) => e.id === selectedId) ?? null;
-  // Keep the selected entity on the map even if filters would hide it.
-  const mapped = useMemo(
-    () => (selected && !visible.includes(selected) ? [...visible, selected] : visible),
-    [visible, selected],
+  const { data: movementData } = useQuery(movementsQuery());
+  const { data: relData } = useQuery({ ...relationshipsQuery(selectedId ?? ""), enabled: !!selectedId });
+  const relationships = useMemo(() => (selectedId ? (relData ?? []) : []), [selectedId, relData]);
+  const movements = useMemo(
+    () => (movementData ?? []).filter((m) => overlapsWindow(m.start_year_bce, m.end_year_bce, filters.fromBce, filters.toBce)),
+    [movementData, filters.fromBce, filters.toBce],
   );
+  // Keep the selected entity and its directly related entities on the map even if filters would hide them.
+  const mapped = useMemo(() => {
+    const extra = [selected, ...relationships.map((r) => entities.find((e) => e.id === r.other.id))].filter(
+      (e): e is NonNullable<typeof e> => !!e && !visible.includes(e),
+    );
+    return extra.length ? [...visible, ...new Set(extra)] : visible;
+  }, [visible, selected, relationships, entities]);
   const select = (id?: string) => navigate({ search: { entity: id }, replace: true });
 
   return (
@@ -85,6 +97,9 @@ function Atlas() {
             onSelect={select}
             rightInset={selected && !isMobile ? 460 : 0}
             bottomInset={selected && isMobile ? 420 : 140}
+            allEntities={entities}
+            movements={movements}
+            relationships={relationships}
           />
         </Suspense>
       </ClientOnly>

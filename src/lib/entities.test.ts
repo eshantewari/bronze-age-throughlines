@@ -75,3 +75,15 @@ describe("relationshipLabel", () => {
     expect(relationshipLabel(t, false)).toBe("Ancestor of");
   });
 });
+
+import { overlapsWindow as ow } from "./entities";
+describe("movement timeline window", () => {
+  it("Yamnaya 3300–2500 shows at 3000 but not 2000", () => {
+    expect(ow(3300, 2500, 3000, 3000)).toBe(true);
+    expect(ow(3300, 2500, 2000, 2000)).toBe(false);
+  });
+  it("Amorite 2200–1900 shows at 2000 but not 3000", () => {
+    expect(ow(2200, 1900, 2000, 2000)).toBe(true);
+    expect(ow(2200, 1900, 3000, 3000)).toBe(false);
+  });
+});
