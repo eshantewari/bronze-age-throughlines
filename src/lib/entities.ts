@@ -136,7 +136,7 @@ export interface RelationshipView {
   provenance_confidence: ConfidenceLevel | null;
   qualification: string | null;
   notes: string | null;
-  sources: { id: number; title: string; citation_detail: string | null }[];
+  sources: { id: number; title: string; url: string | null; citation_detail: string | null }[];
 }
 
 /** Forward edges use display_name; when the entity is the object, use inverse_display_name. */
@@ -156,7 +156,7 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
        relationship_types(display_name, inverse_display_name),
        subject:ontology_entities!relationship_assertions_subject_entity_id_fkey(id, canonical_name, entity_type),
        object:ontology_entities!relationship_assertions_object_entity_id_fkey(id, canonical_name, entity_type),
-       relationship_sources(citation_detail, sources(id, title))`,
+       relationship_sources(citation_detail, sources(id, title, url))`,
     )
     .or(`subject_entity_id.eq.${entityId},object_entity_id.eq.${entityId}`);
   if (error) throw new Error(error.message);
@@ -178,6 +178,7 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
       sources: (r.relationship_sources ?? []).map((s: any) => ({
         id: s.sources?.id,
         title: s.sources?.title ?? "Untitled source",
+        url: s.sources?.url ?? null,
         citation_detail: s.citation_detail,
       })),
     };
@@ -280,3 +281,97 @@ export const entitySourcesQuery = (id: string) =>
 
 export const TIMELINE_MIN_BCE = 3300;
 export const TIMELINE_MAX_BCE = 500;
+
+export type MovementStyle = "solid_arrow" | "soft_arrow" | "dashed_arrow" | "dotted_arrow";
+
+export interface MovementPlace {
+  id: string;
+  name: string;
+  lat: number | null;
+  lon: number | null;
+}
+
+export interface Movement {
+  id: number;
+  key: string;
+  entity_id: string;
+  type_id: string;
+  type_label: string;
+  style: MovementStyle;
+  origin: MovementPlace | null;
+  destination: MovementPlace | null;
+  start_year_bce: number | null;
+  end_year_bce: number | null;
+  evidence_quality: EvidenceQuality | null;
+  provenance_confidence: ConfidenceLevel | null;
+  qualification: string | null;
+  notes: string | null;
+  sources: { id: number; title: string; url: string | null; citation_detail: string | null }[];
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toPlace(p: any): MovementPlace | null {
+  return p ? { id: p.id, name: p.canonical_name, lat: p.map_lat, lon: p.map_lon } : null;
+}
+
+export async function fetchMovements(): Promise<Movement[]> {
+  const { data, error } = await supabase
+    .from("movement_assertions")
+    .select(
+      `id, movement_key, entity_id, movement_type_id, start_year_bce, end_year_bce, evidence_quality, provenance_confidence, qualification, notes,
+       movement_types(display_name, default_visual_style),
+       origin:places!movement_assertions_origin_place_id_fkey(id, canonical_name, map_lat, map_lon),
+       destination:places!movement_assertions_destination_place_id_fkey(id, canonical_name, map_lat, map_lon),
+       movement_sources(citation_detail, sources(id, title, url))`,
+    );
+  if (error) throw new Error(error.message);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((r: any) => ({
+    id: r.id,
+    key: r.movement_key,
+    entity_id: r.entity_id,
+    type_id: r.movement_type_id,
+    type_label: r.movement_types?.display_name ?? r.movement_type_id,
+    style: (r.movement_types?.default_visual_style ?? "dashed_arrow") as MovementStyle,
+    origin: toPlace(r.origin),
+    destination: toPlace(r.destination),
+    start_year_bce: r.start_year_bce,
+    end_year_bce: r.end_year_bce,
+    evidence_quality: r.evidence_quality,
+    provenance_confidence: r.provenance_confidence,
+    qualification: r.qualification,
+    notes: r.notes,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    sources: (r.movement_sources ?? []).filter((s: any) => s.sources).map((s: any) => ({
+      id: s.sources.id,
+      title: s.sources.title,
+      url: s.sources.url ?? null,
+      citation_detail: s.citation_detail,
+    })),
+  }));
+}
+
+export const movementsQuery = () =>
+  queryOptions({ queryKey: ["movements"], queryFn: fetchMovements, staleTime: 60_000 });
+
+/** True when a dated span overlaps the timeline window (BCE: bigger = earlier). Undated spans never match. */
+export function overlapsWindow(
+  start: number | null,
+  end: number | null,
+  fromBce: number | null,
+  toBce: number | null,
+): boolean {
+  const s = start ?? end;
+  const e = end ?? start;
+  if (s === null || e === null) return false;
+  if (toBce !== null && s < toBce) return false;
+  if (fromBce !== null && e > fromBce) return false;
+  return true;
+}
+
+/** Average of an entity's mapped place anchors, or null. */
+export function entityAnchor(e: Entity): [number, number] | null {
+  const pts = e.places.filter((p) => p.lat !== null && p.lon !== null);
+  if (!pts.length) return null;
+  return [pts.reduce((a, p) => a + p.lon!, 0) / pts.length, pts.reduce((a, p) => a + p.lat!, 0) / pts.length];
+}
