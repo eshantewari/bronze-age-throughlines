@@ -53,7 +53,7 @@ function LoadError({ error, reset }: ErrorComponentProps) {
 }
 
 function MapFallback() {
-  return <div className="absolute inset-0 bg-[#efe9de]" />;
+  return <div className="absolute inset-0 bg-secondary" />;
 }
 
 function Atlas() {
