@@ -218,7 +218,7 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
     .from("relationship_assertions")
     .select(
       `id, subject_entity_id, object_entity_id, start_year_bce, end_year_bce, evidence_quality, provenance_confidence, qualification, notes,
-       relationship_types(display_name, inverse_display_name),
+       relationship_types(display_name, inverse_display_name, relationship_family),
        subject:ontology_entities!relationship_assertions_subject_entity_id_fkey(id, canonical_name, entity_type),
        object:ontology_entities!relationship_assertions_object_entity_id_fkey(id, canonical_name, entity_type),
        relationship_sources(citation_detail, sources(id, title, url))`,
@@ -226,7 +226,7 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
     .or(`subject_entity_id.eq.${entityId},object_entity_id.eq.${entityId}`);
   if (error) throw new Error(error.message);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).map((r: any) => {
+  return (data ?? []).filter((r: any) => !CONTACT_FAMILY_SET.has(r.relationship_types?.relationship_family)).map((r: any) => {
     const isSubject = r.subject_entity_id === entityId;
     return {
       id: r.id,
