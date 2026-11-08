@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Entity data access and filtering live in src/lib/entities.ts; filtering is a pure function so it can move server-side later.
+- Relationships are shown only from relationship_assertions; never derive them from other fields.
