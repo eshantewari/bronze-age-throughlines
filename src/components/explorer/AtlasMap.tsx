@@ -258,6 +258,7 @@ export default function AtlasMap({
         map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
       }
+      syncZoom();
       setReady(true);
     });
     mapRef.current = map;
@@ -267,7 +268,8 @@ export default function AtlasMap({
     };
   }, []);
 
-  // Build marks for currently visible entities.
+  // Build marks for currently visible entities. Zoomed out, co-located entities
+  // collapse into a cluster dot; zooming in (or clicking a cluster) fans them out.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -284,15 +286,47 @@ export default function AtlasMap({
     const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "tl-popup" });
 
     for (const group of byPlace.values()) {
+      const n = group.length;
+      const { lat, lon } = group[0]!;
+
+      if (!zoomedIn && n > 1) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "tl-cluster";
+        el.textContent = String(n);
+        el.setAttribute("aria-label", `${n} entities at ${group[0]!.entity.places.find((p) => p.lat !== null)?.place_name ?? "this region"} — zoom in to explore`);
+        el.addEventListener("mouseenter", () => {
+          popup
+            .setLngLat([lon, lat])
+            .setHTML(
+              `<div class="tl-pop-name">${n} entities here</div><div class="tl-pop-meta">${group
+                .slice(0, 4)
+                .map((g) => escape(g.entity.canonical_name))
+                .join(", ")}${n > 4 ? "…" : ""}</div><div class="tl-pop-meta">Click to zoom in</div>`,
+            )
+            .addTo(map);
+        });
+        el.addEventListener("mouseleave", () => popup.remove());
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          popup.remove();
+          map.easeTo({ center: [lon, lat], zoom: CLUSTER_ZOOM + 0.75, duration: 600 });
+        });
+        const marker = new mapboxgl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+        markers.current.push({ entityId: `cluster:${group.map((g) => g.entity.id).join(",")}`, marker, el });
+        continue;
+      }
+
+      const radius = fanRadius(n);
       group.forEach(({ entity, lat, lon }, i) => {
-        const n = group.length;
         const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
-        const offset: [number, number] = n > 1 ? [Math.cos(angle) * FAN_RADIUS, Math.sin(angle) * FAN_RADIUS] : [0, 0];
+        const offset: [number, number] = n > 1 ? [Math.cos(angle) * radius, Math.sin(angle) * radius] : [0, 0];
         const el = document.createElement("button");
         el.type = "button";
         el.className = "tl-mark";
         el.dataset["type"] = entity.entity_type;
         el.dataset["evidence"] = entity.entity_evidence_quality ?? "none";
+        el.dataset["scope"] = entity.scope_status ?? "core";
         el.dataset["entity"] = entity.id;
         el.setAttribute("aria-label", `${entity.canonical_name}, ${ENTITY_TYPE_LABEL[entity.entity_type]}`);
         el.innerHTML = '<span class="tl-mark-shape"></span>';
@@ -320,7 +354,7 @@ export default function AtlasMap({
     return () => {
       popup.remove();
     };
-  }, [entities]);
+  }, [entities, zoomedIn]);
 
   // Selection styling: selected + directly related entities stay bright.
   useEffect(() => {
