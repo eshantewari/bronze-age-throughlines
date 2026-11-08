@@ -3,10 +3,12 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import {
+  DEFAULT_LAYERS,
   EMPTY_FILTERS,
   ENTITY_TYPES,
   TIMELINE_MAX_BCE,
   TIMELINE_MIN_BCE,
+  contactsQuery,
   entitiesQuery,
   filterEntities,
   movementsQuery,
@@ -14,6 +16,7 @@ import {
   relationshipsQuery,
   type EntityType,
   type Filters,
+  type LayerVisibility,
 } from "@/lib/entities";
 import { EntityDetail } from "@/components/explorer/EntityDetail";
 import { ControlPanel, Legend, Timeline } from "@/components/explorer/AtlasControls";
@@ -82,11 +85,17 @@ function Atlas() {
   }, [entities, filters]);
   const selected = entities.find((e) => e.id === selectedId) ?? null;
   const { data: movementData } = useQuery(movementsQuery());
+  const { data: contactData } = useQuery(contactsQuery());
   const { data: relData } = useQuery({ ...relationshipsQuery(selectedId ?? ""), enabled: !!selectedId });
   const relationships = useMemo(() => (selectedId ? (relData ?? []) : []), [selectedId, relData]);
+  const [layers, setLayers] = useState<LayerVisibility>(DEFAULT_LAYERS);
   const movements = useMemo(
     () => (movementData ?? []).filter((m) => overlapsWindow(m.start_year_bce, m.end_year_bce, filters.fromBce, filters.toBce)),
     [movementData, filters.fromBce, filters.toBce],
+  );
+  const contacts = useMemo(
+    () => (contactData ?? []).filter((c) => overlapsWindow(c.start_year_bce, c.end_year_bce, filters.fromBce, filters.toBce)),
+    [contactData, filters.fromBce, filters.toBce],
   );
   // Keep the selected entity and its directly related entities on the map even if filters would hide them.
   const mapped = useMemo(() => {
@@ -110,6 +119,8 @@ function Atlas() {
             allEntities={entities}
             movements={movements}
             relationships={relationships}
+            contacts={contacts}
+            layers={layers}
           />
         </Suspense>
       </ClientOnly>
@@ -123,6 +134,8 @@ function Atlas() {
           count={visible.length}
           total={entities.length}
           typeCounts={typeCounts}
+          layers={layers}
+          onLayersChange={setLayers}
         />
       </div>
 
