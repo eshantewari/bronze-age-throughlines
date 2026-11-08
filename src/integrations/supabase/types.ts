@@ -221,6 +221,9 @@ export type Database = {
         Row: {
           canonical_name: string
           id: string
+          map_anchor_note: string | null
+          map_lat: number | null
+          map_lon: number | null
           notes: string | null
           parent_place_id: string | null
           place_type: string | null
@@ -228,6 +231,9 @@ export type Database = {
         Insert: {
           canonical_name: string
           id: string
+          map_anchor_note?: string | null
+          map_lat?: number | null
+          map_lon?: number | null
           notes?: string | null
           parent_place_id?: string | null
           place_type?: string | null
@@ -235,6 +241,9 @@ export type Database = {
         Update: {
           canonical_name?: string
           id?: string
+          map_anchor_note?: string | null
+          map_lat?: number | null
+          map_lon?: number | null
           notes?: string | null
           parent_place_id?: string | null
           place_type?: string | null
