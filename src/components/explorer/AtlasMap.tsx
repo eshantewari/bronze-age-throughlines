@@ -6,7 +6,9 @@ import {
   EVIDENCE_LABEL,
   entityAnchor,
   formatBce,
+  type ContactView,
   type Entity,
+  type LayerVisibility,
   type Movement,
   type RelationshipView,
 } from "@/lib/entities";
@@ -18,12 +20,15 @@ interface Props {
   /** Right-hand padding (px) to keep the selection clear of the drawer. */
   rightInset: number;
   bottomInset: number;
-  /** All entities, used to locate relationship endpoints. */
+  /** All entities, used to locate relationship and contact endpoints. */
   allEntities: Entity[];
   /** Movements already filtered to the timeline window. */
   movements: Movement[];
   /** Relationships of the selected entity (from relationship_assertions only). */
   relationships: RelationshipView[];
+  /** Contact assertions already filtered to the timeline window. */
+  contacts: ContactView[];
+  layers: LayerVisibility;
 }
 
 const EVIDENCE_HEX: Record<string, string> = { green: "#5a8a68", yellow: "#a8853c", red: "#a85a44", none: "#8a7f70" };
@@ -123,11 +128,13 @@ export default function AtlasMap({
   allEntities,
   movements,
   relationships,
+  contacts,
+  layers,
 }: Props) {
   const [ready, setReady] = useState(false);
   const [zoomedIn, setZoomedIn] = useState(false);
-  const dataRef = useRef({ movements, relationships });
-  dataRef.current = { movements, relationships };
+  const dataRef = useRef({ movements, relationships, contacts });
+  dataRef.current = { movements, relationships, contacts };
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<{ entityId: string; marker: mapboxgl.Marker; el: HTMLElement }[]>([]);
