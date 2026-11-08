@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import {
@@ -37,6 +37,9 @@ export function ControlPanel({
   total: number;
 }) {
   const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (window.innerWidth < 768) setOpen(false);
+  }, []);
   return (
     <div className="pointer-events-auto w-[calc(100vw-2rem)] max-w-[300px] rounded-md border border-border bg-glass shadow-[0_10px_40px_-16px_oklch(0.2_0.02_60/0.35)] backdrop-blur-md">
       <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
