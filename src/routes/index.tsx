@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (s: Record<string, unknown>): { entity?: string } => ({
-    entity: typeof s.entity === "string" ? s.entity : undefined,
+  validateSearch: (s: Record<string, unknown>): { entity?: string | undefined } => ({
+    entity: typeof s["entity"] === "string" ? s["entity"] : undefined,
   }),
   head: () => ({
     meta: [
@@ -122,7 +122,7 @@ function Explorer() {
               </Link>
             </>
           ) : (
-            <MissingEntity id={selectedId} />
+            <p className="text-sm text-muted-foreground">No entity found with ID {selectedId}.</p>
           )}
         </SheetContent>
       </Sheet>
@@ -130,6 +130,3 @@ function Explorer() {
   );
 }
 
-function MissingEntity({ id }: { id?: string }) {
-  return <p className="text-sm text-muted-foreground">No entity found with ID {id}.</p>;
-}

@@ -52,7 +52,7 @@ export function ConfidenceLabel({ value, className }: { value: ConfidenceLevel |
           />
         ))}
       </span>
-      {value ? `${value[0].toUpperCase()}${value.slice(1)} provenance` : "Provenance unknown"}
+      {value ? `${value.charAt(0).toUpperCase()}${value.slice(1)} provenance` : "Provenance unknown"}
     </span>
   );
 }

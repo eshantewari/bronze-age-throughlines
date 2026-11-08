@@ -75,7 +75,7 @@ export function FilterRail({ filters, onChange }: { filters: Filters; onChange: 
           <Check
             key={v}
             id={`c-${v}`}
-            label={v[0].toUpperCase() + v.slice(1)}
+            label={v.charAt(0).toUpperCase() + v.slice(1)}
             checked={filters.confidence.includes(v)}
             onChange={() => onChange({ ...filters, confidence: toggle(filters.confidence, v) })}
           />
