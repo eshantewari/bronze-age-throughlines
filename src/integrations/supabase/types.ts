@@ -14,7 +14,465 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      entity_names: {
+        Row: {
+          entity_id: string
+          id: number
+          is_preferred: boolean
+          language_code: string | null
+          name: string
+          name_type: Database["public"]["Enums"]["entity_name_type"]
+          notes: string | null
+        }
+        Insert: {
+          entity_id: string
+          id?: number
+          is_preferred?: boolean
+          language_code?: string | null
+          name: string
+          name_type: Database["public"]["Enums"]["entity_name_type"]
+          notes?: string | null
+        }
+        Update: {
+          entity_id?: string
+          id?: number
+          is_preferred?: boolean
+          language_code?: string | null
+          name?: string
+          name_type?: Database["public"]["Enums"]["entity_name_type"]
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_names_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "ontology_entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entity_place_assertions: {
+        Row: {
+          end_year_bce: number | null
+          entity_id: string
+          evidence_quality:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          id: number
+          notes: string | null
+          place_id: string
+          provenance_confidence:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification: string | null
+          relationship_type: string
+          start_year_bce: number | null
+        }
+        Insert: {
+          end_year_bce?: number | null
+          entity_id: string
+          evidence_quality?:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          id?: number
+          notes?: string | null
+          place_id: string
+          provenance_confidence?:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification?: string | null
+          relationship_type?: string
+          start_year_bce?: number | null
+        }
+        Update: {
+          end_year_bce?: number | null
+          entity_id?: string
+          evidence_quality?:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          id?: number
+          notes?: string | null
+          place_id?: string
+          provenance_confidence?:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification?: string | null
+          relationship_type?: string
+          start_year_bce?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_place_assertions_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "ontology_entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entity_place_assertions_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entity_sources: {
+        Row: {
+          citation_detail: string | null
+          entity_id: string
+          notes: string | null
+          source_id: number
+          support_type: string | null
+        }
+        Insert: {
+          citation_detail?: string | null
+          entity_id: string
+          notes?: string | null
+          source_id: number
+          support_type?: string | null
+        }
+        Update: {
+          citation_detail?: string | null
+          entity_id?: string
+          notes?: string | null
+          source_id?: number
+          support_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_sources_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "ontology_entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entity_sources_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ontology_entities: {
+        Row: {
+          attestation_status: string | null
+          canonical_name: string
+          created_at: string
+          end_year_bce: number | null
+          entity_evidence_quality:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          entity_type: Database["public"]["Enums"]["entity_type"]
+          id: string
+          notes: string | null
+          provenance_confidence:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          scope_status: string | null
+          start_year_bce: number | null
+          subtype: string | null
+          updated_at: string
+        }
+        Insert: {
+          attestation_status?: string | null
+          canonical_name: string
+          created_at?: string
+          end_year_bce?: number | null
+          entity_evidence_quality?:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          entity_type: Database["public"]["Enums"]["entity_type"]
+          id: string
+          notes?: string | null
+          provenance_confidence?:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          scope_status?: string | null
+          start_year_bce?: number | null
+          subtype?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attestation_status?: string | null
+          canonical_name?: string
+          created_at?: string
+          end_year_bce?: number | null
+          entity_evidence_quality?:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          entity_type?: Database["public"]["Enums"]["entity_type"]
+          id?: string
+          notes?: string | null
+          provenance_confidence?:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          scope_status?: string | null
+          start_year_bce?: number | null
+          subtype?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      places: {
+        Row: {
+          canonical_name: string
+          id: string
+          notes: string | null
+          parent_place_id: string | null
+          place_type: string | null
+        }
+        Insert: {
+          canonical_name: string
+          id: string
+          notes?: string | null
+          parent_place_id?: string | null
+          place_type?: string | null
+        }
+        Update: {
+          canonical_name?: string
+          id?: string
+          notes?: string | null
+          parent_place_id?: string | null
+          place_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "places_parent_place_id_fkey"
+            columns: ["parent_place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      relationship_assertions: {
+        Row: {
+          created_at: string
+          end_year_bce: number | null
+          evidence_quality:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          geographic_scope_place_id: string | null
+          id: number
+          notes: string | null
+          object_entity_id: string
+          provenance_confidence:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification: string | null
+          relationship_type_id: string
+          start_year_bce: number | null
+          subject_entity_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          end_year_bce?: number | null
+          evidence_quality?:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          geographic_scope_place_id?: string | null
+          id?: number
+          notes?: string | null
+          object_entity_id: string
+          provenance_confidence?:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification?: string | null
+          relationship_type_id: string
+          start_year_bce?: number | null
+          subject_entity_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          end_year_bce?: number | null
+          evidence_quality?:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          geographic_scope_place_id?: string | null
+          id?: number
+          notes?: string | null
+          object_entity_id?: string
+          provenance_confidence?:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification?: string | null
+          relationship_type_id?: string
+          start_year_bce?: number | null
+          subject_entity_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relationship_assertions_geographic_scope_place_id_fkey"
+            columns: ["geographic_scope_place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relationship_assertions_object_entity_id_fkey"
+            columns: ["object_entity_id"]
+            isOneToOne: false
+            referencedRelation: "ontology_entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relationship_assertions_relationship_type_id_fkey"
+            columns: ["relationship_type_id"]
+            isOneToOne: false
+            referencedRelation: "relationship_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relationship_assertions_subject_entity_id_fkey"
+            columns: ["subject_entity_id"]
+            isOneToOne: false
+            referencedRelation: "ontology_entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      relationship_sources: {
+        Row: {
+          citation_detail: string | null
+          notes: string | null
+          relationship_assertion_id: number
+          source_id: number
+          support_type: string | null
+        }
+        Insert: {
+          citation_detail?: string | null
+          notes?: string | null
+          relationship_assertion_id: number
+          source_id: number
+          support_type?: string | null
+        }
+        Update: {
+          citation_detail?: string | null
+          notes?: string | null
+          relationship_assertion_id?: number
+          source_id?: number
+          support_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relationship_sources_relationship_assertion_id_fkey"
+            columns: ["relationship_assertion_id"]
+            isOneToOne: false
+            referencedRelation: "relationship_assertions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relationship_sources_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      relationship_types: {
+        Row: {
+          allows_geo_scope: boolean
+          allows_time_scope: boolean
+          description: string | null
+          display_name: string
+          id: string
+          inverse_display_name: string | null
+          is_active: boolean
+          is_directional: boolean
+          object_entity_type: Database["public"]["Enums"]["entity_type"]
+          relationship_family: string
+          semantic_strength: string | null
+          subject_entity_type: Database["public"]["Enums"]["entity_type"]
+        }
+        Insert: {
+          allows_geo_scope?: boolean
+          allows_time_scope?: boolean
+          description?: string | null
+          display_name: string
+          id: string
+          inverse_display_name?: string | null
+          is_active?: boolean
+          is_directional?: boolean
+          object_entity_type: Database["public"]["Enums"]["entity_type"]
+          relationship_family: string
+          semantic_strength?: string | null
+          subject_entity_type: Database["public"]["Enums"]["entity_type"]
+        }
+        Update: {
+          allows_geo_scope?: boolean
+          allows_time_scope?: boolean
+          description?: string | null
+          display_name?: string
+          id?: string
+          inverse_display_name?: string | null
+          is_active?: boolean
+          is_directional?: boolean
+          object_entity_type?: Database["public"]["Enums"]["entity_type"]
+          relationship_family?: string
+          semantic_strength?: string | null
+          subject_entity_type?: Database["public"]["Enums"]["entity_type"]
+        }
+        Relationships: []
+      }
+      sources: {
+        Row: {
+          authors: string | null
+          citation_key: string | null
+          doi: string | null
+          id: number
+          issue: string | null
+          journal: string | null
+          notes: string | null
+          pages: string | null
+          publication_type: string | null
+          publication_year: number | null
+          publisher: string | null
+          title: string
+          url: string | null
+          volume: string | null
+        }
+        Insert: {
+          authors?: string | null
+          citation_key?: string | null
+          doi?: string | null
+          id?: number
+          issue?: string | null
+          journal?: string | null
+          notes?: string | null
+          pages?: string | null
+          publication_type?: string | null
+          publication_year?: number | null
+          publisher?: string | null
+          title: string
+          url?: string | null
+          volume?: string | null
+        }
+        Update: {
+          authors?: string | null
+          citation_key?: string | null
+          doi?: string | null
+          id?: number
+          issue?: string | null
+          journal?: string | null
+          notes?: string | null
+          pages?: string | null
+          publication_type?: string | null
+          publication_year?: number | null
+          publisher?: string | null
+          title?: string
+          url?: string | null
+          volume?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +481,24 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      confidence_level: "high" | "medium" | "low"
+      entity_name_type:
+        | "canonical"
+        | "alternate_spelling"
+        | "endonym"
+        | "exonym"
+        | "abbreviation"
+        | "legacy_term"
+        | "historiographic_label"
+        | "contested_label"
+        | "deprecated_term"
+      entity_type:
+        | "language"
+        | "archaeological_culture"
+        | "society"
+        | "historical_population"
+        | "umbrella_term"
+      evidence_quality: "green" | "yellow" | "red"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +625,27 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      confidence_level: ["high", "medium", "low"],
+      entity_name_type: [
+        "canonical",
+        "alternate_spelling",
+        "endonym",
+        "exonym",
+        "abbreviation",
+        "legacy_term",
+        "historiographic_label",
+        "contested_label",
+        "deprecated_term",
+      ],
+      entity_type: [
+        "language",
+        "archaeological_culture",
+        "society",
+        "historical_population",
+        "umbrella_term",
+      ],
+      evidence_quality: ["green", "yellow", "red"],
+    },
   },
 } as const
