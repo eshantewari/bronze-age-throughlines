@@ -140,6 +140,9 @@ export function RelationshipList({ entityId }: { entityId: string }) {
               ))}
             </ul>
           )}
+          {r.sources.length > 0 && (
+            <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
+          )}
         </li>
       ))}
     </ul>
@@ -180,6 +183,9 @@ export function MovementList({ entityId }: { entityId: string }) {
                 </li>
               ))}
             </ul>
+          )}
+          {m.sources.length > 0 && (
+            <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
           )}
         </li>
       ))}
