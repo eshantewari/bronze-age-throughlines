@@ -157,6 +157,161 @@ export type Database = {
           },
         ]
       }
+      movement_assertions: {
+        Row: {
+          created_at: string
+          destination_place_id: string | null
+          end_year_bce: number | null
+          entity_id: string
+          evidence_quality:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          id: number
+          movement_key: string
+          movement_type_id: string
+          notes: string | null
+          origin_place_id: string | null
+          provenance_confidence:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification: string | null
+          start_year_bce: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          destination_place_id?: string | null
+          end_year_bce?: number | null
+          entity_id: string
+          evidence_quality?:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          id?: number
+          movement_key: string
+          movement_type_id: string
+          notes?: string | null
+          origin_place_id?: string | null
+          provenance_confidence?:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification?: string | null
+          start_year_bce?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          destination_place_id?: string | null
+          end_year_bce?: number | null
+          entity_id?: string
+          evidence_quality?:
+            | Database["public"]["Enums"]["evidence_quality"]
+            | null
+          id?: number
+          movement_key?: string
+          movement_type_id?: string
+          notes?: string | null
+          origin_place_id?: string | null
+          provenance_confidence?:
+            | Database["public"]["Enums"]["confidence_level"]
+            | null
+          qualification?: string | null
+          start_year_bce?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movement_assertions_destination_place_id_fkey"
+            columns: ["destination_place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movement_assertions_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "ontology_entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movement_assertions_movement_type_id_fkey"
+            columns: ["movement_type_id"]
+            isOneToOne: false
+            referencedRelation: "movement_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movement_assertions_origin_place_id_fkey"
+            columns: ["origin_place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      movement_sources: {
+        Row: {
+          citation_detail: string | null
+          movement_assertion_id: number
+          notes: string | null
+          source_id: number
+          support_type: string | null
+        }
+        Insert: {
+          citation_detail?: string | null
+          movement_assertion_id: number
+          notes?: string | null
+          source_id: number
+          support_type?: string | null
+        }
+        Update: {
+          citation_detail?: string | null
+          movement_assertion_id?: number
+          notes?: string | null
+          source_id?: number
+          support_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movement_sources_movement_assertion_id_fkey"
+            columns: ["movement_assertion_id"]
+            isOneToOne: false
+            referencedRelation: "movement_assertions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movement_sources_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      movement_types: {
+        Row: {
+          default_visual_style: string | null
+          description: string
+          display_name: string
+          id: string
+          is_active: boolean
+        }
+        Insert: {
+          default_visual_style?: string | null
+          description: string
+          display_name: string
+          id: string
+          is_active?: boolean
+        }
+        Update: {
+          default_visual_style?: string | null
+          description?: string
+          display_name?: string
+          id?: string
+          is_active?: boolean
+        }
+        Relationships: []
+      }
       ontology_entities: {
         Row: {
           attestation_status: string | null

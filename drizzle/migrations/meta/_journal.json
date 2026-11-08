@@ -15,6 +15,13 @@
       "when": 1794168322740,
       "tag": "0001_places_map_anchors",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794170902745,
+      "tag": "0002_movement_tables",
+      "breakpoints": true
     }
   ]
 }
