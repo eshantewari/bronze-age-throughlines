@@ -196,11 +196,24 @@ export const relationshipsQuery = (id: string) =>
     staleTime: 60_000,
   });
 
+export type ScopeStatus = "core" | "boundary";
+export const SCOPE_STATUSES: ScopeStatus[] = ["core", "boundary"];
+export const SCOPE_LABEL: Record<ScopeStatus, string> = {
+  core: "Core",
+  boundary: "Boundary",
+};
+
+/** Supplemental candidate entities use 100-series IDs (e.g. P101) in the V0.1 seed. */
+export function isSupplementalCandidate(e: { id: string }): boolean {
+  return /^[LASPU]1\d\d$/.test(e.id);
+}
+
 export interface Filters {
   search: string;
   types: EntityType[];
   evidence: EvidenceQuality[];
   confidence: ConfidenceLevel[];
+  scope: ScopeStatus[];
   /** Earliest BCE year (larger number). */
   fromBce: number | null;
   /** Latest BCE year (smaller number). */
@@ -212,6 +225,7 @@ export const EMPTY_FILTERS: Filters = {
   types: [],
   evidence: [],
   confidence: [],
+  scope: [],
   fromBce: null,
   toBce: null,
 };
@@ -231,6 +245,8 @@ export function filterEntities(entities: Entity[], f: Filters): Entity[] {
       f.confidence.length &&
       (!e.provenance_confidence || !f.confidence.includes(e.provenance_confidence))
     )
+      return false;
+    if (f.scope.length && (!e.scope_status || !f.scope.includes(e.scope_status as ScopeStatus)))
       return false;
     // Overlap test in BCE (bigger = earlier). Entity span: start (earliest) .. end (latest).
     if (f.fromBce !== null || f.toBce !== null) {
