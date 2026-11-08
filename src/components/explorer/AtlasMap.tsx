@@ -160,7 +160,7 @@ export default function AtlasMap({ entities, selectedId, onSelect, rightInset, b
     pts.forEach((p) => b.extend([p.lon!, p.lat!]));
     map.fitBounds(b, {
       padding: { top: 80, left: 80, right: rightInset + 80, bottom: bottomInset + 80 },
-      maxZoom: 4.5,
+      maxZoom: 4,
       duration: 900,
     });
   }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
