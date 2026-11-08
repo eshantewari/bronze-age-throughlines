@@ -230,6 +230,9 @@ export function Legend() {
       >
         Legend {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
       </button>
+      <p className="border-t border-border px-3 py-2 leading-snug text-muted-foreground">
+        Movement paths are schematic representations of sourced historical interpretations, not exact routes.
+      </p>
       {open && (
         <div className="space-y-3 border-t border-border px-3 py-3">
           <ul className="space-y-1">
@@ -255,6 +258,11 @@ export function Legend() {
           <p className="leading-relaxed text-muted-foreground">
             Map positions represent approximate regional associations, not precise historical borders.
           </p>
+          <div className="space-y-1">
+            <p className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full bg-evidence-green/60" /> Movement corridor</p>
+            <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-dashed border-foreground/60" /> Proposed / spread</p>
+            <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-muted-foreground/70" /> Relationship (not movement)</p>
+          </div>
         </div>
       )}
     </div>

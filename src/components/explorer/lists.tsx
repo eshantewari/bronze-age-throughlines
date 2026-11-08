@@ -6,6 +6,7 @@ import {
   groupNames,
   relationshipsQuery,
   entitySourcesQuery,
+  movementsQuery,
   type EntityName,
   type PlaceLink,
 } from "@/lib/entities";
@@ -125,7 +126,54 @@ export function RelationshipList({ entityId }: { entityId: string }) {
             <ul className="mt-2 text-xs text-muted-foreground">
               {r.sources.map((s) => (
                 <li key={s.id}>
-                  {s.title}
+                  {s.url ? (
+                    <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                      {s.title}
+                    </a>
+                  ) : (
+                    s.title
+                  )}
+                  {s.citation_detail && `, ${s.citation_detail}`}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function MovementList({ entityId }: { entityId: string }) {
+  const { data, isPending } = useQuery(movementsQuery());
+  if (isPending) return <p className="text-sm text-muted-foreground">Loading movements…</p>;
+  const items = (data ?? []).filter((m) => m.entity_id === entityId);
+  if (!items.length) return <p className="text-sm text-muted-foreground">No sourced movements recorded.</p>;
+  return (
+    <ul className="space-y-3">
+      {items.map((m) => (
+        <li key={m.id} className="rounded-md border border-border p-3">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">{m.type_label}</p>
+          <p className="mt-1 text-sm font-medium">
+            {m.origin?.name ?? "Unrecorded origin"} → {m.destination?.name ?? "Unrecorded destination"}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <EvidenceBadge value={m.evidence_quality} />
+            <ConfidenceLabel value={m.provenance_confidence} />
+            <span className="text-xs text-muted-foreground">{formatBce(m.start_year_bce, m.end_year_bce)}</span>
+          </div>
+          {m.qualification && <p className="mt-2 text-sm">{m.qualification}</p>}
+          {m.sources.length > 0 && (
+            <ul className="mt-2 text-xs text-muted-foreground">
+              {m.sources.map((s) => (
+                <li key={s.id}>
+                  {s.url ? (
+                    <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                      {s.title}
+                    </a>
+                  ) : (
+                    s.title
+                  )}
                   {s.citation_detail && `, ${s.citation_detail}`}
                 </li>
               ))}
