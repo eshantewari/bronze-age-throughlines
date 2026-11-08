@@ -57,6 +57,8 @@ export interface PlaceLink {
   place_id: string;
   place_name: string;
   place_type: string | null;
+  lat: number | null;
+  lon: number | null;
   relationship_type: string;
   start_year_bce: number | null;
   end_year_bce: number | null;
@@ -83,7 +85,7 @@ export interface Entity {
 const ENTITY_SELECT = `id, canonical_name, entity_type, subtype, attestation_status, start_year_bce, end_year_bce,
   scope_status, entity_evidence_quality, provenance_confidence, notes,
   entity_names(id, name, name_type, is_preferred, notes),
-  entity_place_assertions(id, place_id, relationship_type, start_year_bce, end_year_bce, qualification, notes, places(canonical_name, place_type))`;
+  entity_place_assertions(id, place_id, relationship_type, start_year_bce, end_year_bce, qualification, notes, places(canonical_name, place_type, map_lat, map_lon))`;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toEntity(row: any): Entity {
@@ -97,6 +99,8 @@ function toEntity(row: any): Entity {
         ...p,
         place_name: places?.canonical_name ?? p.place_id,
         place_type: places?.place_type ?? null,
+        lat: places?.map_lat ?? null,
+        lon: places?.map_lon ?? null,
       }),
     ),
   };
@@ -251,3 +255,28 @@ export function groupNames(names: EntityName[]): [NameType, EntityName[]][] {
   for (const n of names) map.set(n.name_type, [...(map.get(n.name_type) ?? []), n]);
   return order.filter((t) => map.has(t)).map((t) => [t, map.get(t)!]);
 }
+
+export interface EntitySource {
+  id: number;
+  title: string;
+  authors: string | null;
+  publication_year: number | null;
+  citation_detail: string | null;
+  url: string | null;
+}
+
+export async function fetchEntitySources(entityId: string): Promise<EntitySource[]> {
+  const { data, error } = await supabase
+    .from("entity_sources")
+    .select("citation_detail, sources(id, title, authors, publication_year, url)")
+    .eq("entity_id", entityId);
+  if (error) throw new Error(error.message);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).filter((r: any) => r.sources).map((r: any) => ({ ...r.sources, citation_detail: r.citation_detail }));
+}
+
+export const entitySourcesQuery = (id: string) =>
+  queryOptions({ queryKey: ["entity-sources", id], queryFn: () => fetchEntitySources(id), staleTime: 60_000 });
+
+export const TIMELINE_MIN_BCE = 3300;
+export const TIMELINE_MAX_BCE = 500;
