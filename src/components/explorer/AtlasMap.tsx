@@ -217,7 +217,7 @@ export default function AtlasMap({
               .join("; ")}</div>`
           : `<div class="tl-pop-meta">No sources linked.</div>`;
       map.on("click", "move-hit", (ev) => {
-        const id = ev.features?.[0]?.properties?.["id"];
+        const id = (ev.features?.[0] as Feature)?.properties?.["id"];
         const m = dataRef.current.movements.find((x) => x.id === id);
         if (!m) return;
         pop
@@ -233,7 +233,7 @@ export default function AtlasMap({
         onSelectRef.current(m.entity_id);
       });
       map.on("click", "rel-hit", (ev) => {
-        const id = ev.features?.[0]?.properties?.["id"];
+        const id = (ev.features?.[0] as Feature)?.properties?.["id"];
         const r = dataRef.current.relationships.find((x) => x.id === id);
         if (!r) return;
         pop
