@@ -125,6 +125,71 @@ export async function fetchEntity(id: string): Promise<Entity | null> {
   return data ? toEntity(data) : null;
 }
 
+/** Contact assertions are undirected relationships in these families — never movement. */
+export const CONTACT_FAMILIES = [
+  "archaeological_contact",
+  "trade_exchange",
+  "diplomatic_contact",
+  "military_contact",
+  "cultural_interaction",
+  "technological_exchange",
+] as const;
+export type ContactFamily = (typeof CONTACT_FAMILIES)[number];
+export const CONTACT_FAMILY_SET: ReadonlySet<string> = new Set(CONTACT_FAMILIES);
+
+export interface ContactView {
+  id: number;
+  family: ContactFamily;
+  label: string;
+  a: { id: string; canonical_name: string };
+  b: { id: string; canonical_name: string };
+  start_year_bce: number | null;
+  end_year_bce: number | null;
+  evidence_quality: EvidenceQuality | null;
+  provenance_confidence: ConfidenceLevel | null;
+  qualification: string | null;
+  notes: string | null;
+  sources: { id: number; title: string; url: string | null; citation_detail: string | null }[];
+}
+
+export async function fetchContacts(): Promise<ContactView[]> {
+  const { data, error } = await supabase
+    .from("relationship_assertions")
+    .select(
+      `id, subject_entity_id, object_entity_id, start_year_bce, end_year_bce, evidence_quality, provenance_confidence, qualification, notes,
+       relationship_types!inner(display_name, relationship_family),
+       subject:ontology_entities!relationship_assertions_subject_entity_id_fkey(id, canonical_name),
+       object:ontology_entities!relationship_assertions_object_entity_id_fkey(id, canonical_name),
+       relationship_sources(citation_detail, sources(id, title, url))`,
+    )
+    .in("relationship_types.relationship_family", [...CONTACT_FAMILIES]);
+  if (error) throw new Error(error.message);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((r: any) => ({
+    id: r.id,
+    family: r.relationship_types.relationship_family as ContactFamily,
+    label: r.relationship_types.display_name,
+    a: r.subject,
+    b: r.object,
+    start_year_bce: r.start_year_bce,
+    end_year_bce: r.end_year_bce,
+    evidence_quality: r.evidence_quality,
+    provenance_confidence: r.provenance_confidence,
+    qualification: r.qualification,
+    notes: r.notes,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    sources: (r.relationship_sources ?? []).filter((s: any) => s.sources).map((s: any) => ({
+      id: s.sources.id,
+      title: s.sources.title,
+      url: s.sources.url ?? null,
+      citation_detail: s.citation_detail,
+    })),
+  }));
+}
+
+export const contactsQuery = () =>
+  queryOptions({ queryKey: ["contacts"], queryFn: fetchContacts, staleTime: 60_000 });
+
 export interface RelationshipView {
   id: number;
   label: string;
