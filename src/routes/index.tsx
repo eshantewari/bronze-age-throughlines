@@ -1,14 +1,21 @@
-import { createFileRoute, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter, ClientOnly, type ErrorComponentProps } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
-import { EMPTY_FILTERS, entitiesQuery, filterEntities, type Filters } from "@/lib/entities";
-import { EntityCard } from "@/components/explorer/EntityCard";
-import { FilterRail } from "@/components/explorer/FilterRail";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { X } from "lucide-react";
+import {
+  EMPTY_FILTERS,
+  TIMELINE_MAX_BCE,
+  TIMELINE_MIN_BCE,
+  entitiesQuery,
+  filterEntities,
+  type Filters,
+} from "@/lib/entities";
 import { EntityDetail } from "@/components/explorer/EntityDetail";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { ControlPanel, Legend, Timeline } from "@/components/explorer/AtlasControls";
 import { Button } from "@/components/ui/button";
-import { Link } from "@tanstack/react-router";
+import { useIsMobile } from "@/hooks/use-mobile";
+
+const AtlasMap = lazy(() => import("@/components/explorer/AtlasMap"));
 
 export const Route = createFileRoute("/")({
   validateSearch: (s: Record<string, unknown>): { entity?: string | undefined } => ({
@@ -16,21 +23,21 @@ export const Route = createFileRoute("/")({
   }),
   head: () => ({
     meta: [
-      { title: "Throughlines — Bronze Age Explorer" },
+      { title: "THROUGHlines — A Bronze Age atlas" },
       {
         name: "description",
         content:
-          "Explore Bronze Age languages, archaeological cultures, societies, historical populations and contested umbrella terms.",
+          "Explore Bronze Age societies, populations, archaeological cultures, languages and umbrella terms across a map and timeline.",
       },
-      { property: "og:title", content: "Throughlines — Bronze Age Explorer" },
+      { property: "og:title", content: "THROUGHlines — A Bronze Age atlas" },
       {
         property: "og:description",
-        content: "An evidence-aware explorer that keeps languages, cultures, societies and populations distinct.",
+        content: "An evidence-aware map of the Bronze Age that keeps peoples, cultures and languages distinct.",
       },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(entitiesQuery()),
-  component: Explorer,
+  component: Atlas,
   errorComponent: LoadError,
   notFoundComponent: () => <p className="p-10">Nothing here.</p>,
 });
@@ -39,94 +46,106 @@ function LoadError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   return (
     <div className="p-10">
-      <p>The explorer could not load. {error instanceof Error ? error.message : ""}</p>
+      <p>The atlas could not load. {error instanceof Error ? error.message : ""}</p>
       <Button className="mt-4" onClick={() => { router.invalidate(); reset(); }}>Try again</Button>
     </div>
   );
 }
 
-function Explorer() {
+function MapFallback() {
+  return <div className="absolute inset-0 bg-secondary" />;
+}
+
+function Atlas() {
   const { data: entities } = useSuspenseQuery(entitiesQuery());
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<Filters>({
+    ...EMPTY_FILTERS,
+    fromBce: TIMELINE_MIN_BCE,
+    toBce: TIMELINE_MAX_BCE,
+  });
   const { entity: selectedId } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
-  const results = useMemo(() => filterEntities(entities, filters), [entities, filters]);
+  const isMobile = useIsMobile();
+  const visible = useMemo(() => filterEntities(entities, filters), [entities, filters]);
   const selected = entities.find((e) => e.id === selectedId) ?? null;
-  const open = (id?: string) => navigate({ search: { entity: id }, replace: !!selectedId && !!id });
+  // Keep the selected entity on the map even if filters would hide it.
+  const mapped = useMemo(
+    () => (selected && !visible.includes(selected) ? [...visible, selected] : visible),
+    [visible, selected],
+  );
+  const select = (id?: string) => navigate({ search: { entity: id }, replace: true });
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-border">
-        <div className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Bronze Age Explorer</p>
-          <h1 className="mt-1 text-4xl tracking-tight md:text-5xl">Throughlines</h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            Explore languages, archaeological cultures, societies, historical populations, and contested umbrella
-            terms across the Bronze Age.
-          </p>
-        </div>
-      </header>
+    <div className="relative h-dvh w-full overflow-hidden bg-background">
+      <ClientOnly fallback={<MapFallback />}>
+        <Suspense fallback={<MapFallback />}>
+          <AtlasMap
+            entities={mapped}
+            selectedId={selectedId ?? null}
+            onSelect={select}
+            rightInset={selected && !isMobile ? 460 : 0}
+            bottomInset={selected && isMobile ? 420 : 140}
+          />
+        </Suspense>
+      </ClientOnly>
 
-      <div className="mx-auto flex max-w-7xl gap-10 px-6 py-8 lg:px-10">
-        <aside className="hidden w-64 shrink-0 lg:block">
-          <div className="sticky top-8">
-            <FilterRail filters={filters} onChange={setFilters} />
-          </div>
-        </aside>
+      <h1 className="sr-only">THROUGHlines — Bronze Age atlas</h1>
 
-        <main className="min-w-0 flex-1">
-          <div className="mb-5 flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              {results.length} of {entities.length} entities
-            </p>
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="sm" className="lg:hidden">
-                  <SlidersHorizontal className="mr-1.5 h-4 w-4" /> Filters
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-80 overflow-y-auto bg-background">
-                <SheetTitle className="mb-6">Filters</SheetTitle>
-                <FilterRail filters={filters} onChange={setFilters} />
-              </SheetContent>
-            </Sheet>
-          </div>
-
-          {results.length ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {results.map((e) => (
-                <EntityCard key={e.id} entity={e} onOpen={open} active={e.id === selectedId} />
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-md border border-dashed border-border px-6 py-12 text-center">
-              <p className="font-serif text-lg">No entities match these filters.</p>
-              <Button variant="link" onClick={() => setFilters(EMPTY_FILTERS)}>Reset filters</Button>
-            </div>
-          )}
-        </main>
+      <div className="pointer-events-none absolute left-4 top-4 z-10">
+        <ControlPanel filters={filters} onChange={setFilters} count={visible.length} total={entities.length} />
       </div>
 
-      <Sheet open={!!selectedId} onOpenChange={(o) => !o && open(undefined)}>
-        <SheetContent side="right" className="w-full overflow-y-auto bg-background p-6 sm:max-w-xl sm:p-8">
-          <SheetTitle className="sr-only">{selected?.canonical_name ?? "Entity"}</SheetTitle>
-          {selected ? (
-            <>
-              <EntityDetail entity={selected} />
+      <div
+        className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end"
+        style={{ right: selected && !isMobile ? 456 : 16 }}
+      >
+        <div className="order-2 w-full flex-1 sm:order-1">
+          <Timeline
+            from={filters.fromBce ?? TIMELINE_MIN_BCE}
+            to={filters.toBce ?? TIMELINE_MAX_BCE}
+            onChange={(fromBce, toBce) => setFilters((f) => ({ ...f, fromBce, toBce }))}
+          />
+        </div>
+        <div className="order-1 sm:order-2">
+          <Legend />
+        </div>
+      </div>
+
+      {selectedId && (
+        <aside
+          aria-label="Entity details"
+          className="absolute z-20 overflow-y-auto border-border bg-background/95 shadow-[0_0_60px_-20px_oklch(0.2_0.02_60/0.45)] backdrop-blur-md max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[62dvh] max-md:rounded-t-lg max-md:border-t md:bottom-0 md:right-0 md:top-0 md:w-[440px] md:border-l animate-in fade-in slide-in-from-right-4 duration-300"
+        >
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/90 px-6 py-3 backdrop-blur">
+            {selected ? (
               <Link
                 to="/entity/$id"
                 params={{ id: selected.id }}
-                className="mt-8 inline-block text-sm text-primary underline-offset-4 hover:underline"
+                className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
-                Open shareable page →
+                Shareable page ↗
               </Link>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">No entity found with ID {selectedId}.</p>
-          )}
-        </SheetContent>
-      </Sheet>
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              aria-label="Close details"
+              onClick={() => select(undefined)}
+              className="rounded-sm p-1 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="px-6 py-6">
+            {selected ? (
+              <EntityDetail entity={selected} />
+            ) : (
+              <p className="text-sm text-muted-foreground">No entity found with ID {selectedId}.</p>
+            )}
+          </div>
+        </aside>
+      )}
     </div>
   );
 }
-

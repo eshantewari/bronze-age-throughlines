@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ENTITY_TYPE_LABEL, formatBce, type Entity } from "@/lib/entities";
 import { ConfidenceLabel, EntityTypeBadge, EvidenceBadge } from "./badges";
-import { AliasList, PlaceList, RelationshipList } from "./lists";
+import { AliasList, PlaceList, RelationshipList, SourceList } from "./lists";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -36,8 +36,7 @@ export function EntityDetail({ entity }: { entity: Entity }) {
 
       {umbrella && (
         <div className="rounded-md border border-dashed border-umbrella/50 bg-umbrella-soft px-4 py-3 text-sm text-umbrella">
-          This is an umbrella term: a historiographic or ambiguous label, not a single people, society, culture or
-          language. Its constituents are not assumed to share identity.
+          <strong className="font-semibold">Umbrella term — not a single historical people.</strong> This is a historiographic or ambiguous label grouping several groups. It is not a society, population, culture or language, and its members are not assumed to share an identity.
         </div>
       )}
 
@@ -75,6 +74,8 @@ export function EntityDetail({ entity }: { entity: Entity }) {
       <Section title="Relationships">
         <RelationshipList entityId={entity.id} />
       </Section>
+
+      <SourceList entityId={entity.id} />
     </article>
   );
 }

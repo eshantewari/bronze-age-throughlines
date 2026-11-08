@@ -5,6 +5,7 @@ import {
   formatBce,
   groupNames,
   relationshipsQuery,
+  entitySourcesQuery,
   type EntityName,
   type PlaceLink,
 } from "@/lib/entities";
@@ -68,6 +69,25 @@ export function AliasList({ names }: { names: EntityName[] }) {
   );
 }
 
+export function SourceList({ entityId }: { entityId: string }) {
+  const { data } = useQuery(entitySourcesQuery(entityId));
+  if (!data?.length) return null;
+  return (
+    <section className="border-t border-border pt-5">
+      <h2 className="mb-3 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sources</h2>
+      <ul className="space-y-2 text-sm">
+        {data.map((s) => (
+          <li key={s.id}>
+            {s.authors && <span>{s.authors}{s.publication_year ? ` (${s.publication_year})` : ""}. </span>}
+            {s.url ? <a href={s.url} target="_blank" rel="noreferrer" className="italic underline-offset-4 hover:underline">{s.title}</a> : <span className="italic">{s.title}</span>}
+            {s.citation_detail && <span className="text-muted-foreground">, {s.citation_detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function RelationshipList({ entityId }: { entityId: string }) {
   const { data, isPending, error } = useQuery(relationshipsQuery(entityId));
   if (isPending) return <p className="text-sm text-muted-foreground">Loading relationships…</p>;
@@ -75,11 +95,9 @@ export function RelationshipList({ entityId }: { entityId: string }) {
   if (!data.length)
     return (
       <div className="rounded-md border border-dashed border-border bg-muted/50 px-4 py-5">
-        <p className="text-sm font-medium">No curated relationships yet</p>
+        <p className="text-sm font-medium">Curated relationships have not yet been added.</p>
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-          Curated relationships for this entity have not been added yet. The ontology distinguishes entity
-          existence from claims linking entities, so relationships appear only after they are separately
-          sourced and reviewed.
+          Links between entities appear only once they are separately sourced and reviewed.
         </p>
       </div>
     );
