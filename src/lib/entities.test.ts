@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { EMPTY_FILTERS, filterEntities, relationshipLabel, type Entity } from "./entities";
+
+const base = (o: Partial<Entity>): Entity => ({
+  id: "X",
+  canonical_name: "X",
+  entity_type: "language",
+  subtype: null,
+  attestation_status: null,
+  start_year_bce: null,
+  end_year_bce: null,
+  scope_status: null,
+  entity_evidence_quality: null,
+  provenance_confidence: null,
+  notes: null,
+  names: [],
+  places: [],
+  ...o,
+});
+
+const linearA = base({
+  id: "L015",
+  canonical_name: "Language represented by Linear A",
+  start_year_bce: 1800,
+  end_year_bce: 1450,
+  entity_evidence_quality: "yellow",
+  provenance_confidence: "low",
+  names: [{ id: 1, name: "Minoan language", name_type: "contested_label", is_preferred: false, notes: null }],
+});
+const sea = base({
+  id: "U001",
+  canonical_name: "Sea Peoples",
+  entity_type: "umbrella_term",
+  start_year_bce: 1300,
+  end_year_bce: 1100,
+  entity_evidence_quality: "yellow",
+  provenance_confidence: "low",
+});
+const yamnaya = base({
+  id: "A001",
+  canonical_name: "Yamnaya",
+  entity_type: "archaeological_culture",
+  start_year_bce: 3300,
+  end_year_bce: 2600,
+  entity_evidence_quality: "green",
+  provenance_confidence: "high",
+});
+const all = [linearA, sea, yamnaya];
+
+describe("filterEntities", () => {
+  it("search matches aliases", () => {
+    expect(filterEntities(all, { ...EMPTY_FILTERS, search: "minoan" }).map((e) => e.id)).toEqual(["L015"]);
+  });
+  it("filters by entity type", () => {
+    expect(filterEntities(all, { ...EMPTY_FILTERS, types: ["umbrella_term"] }).map((e) => e.id)).toEqual(["U001"]);
+  });
+  it("filters by evidence and confidence independently", () => {
+    expect(filterEntities(all, { ...EMPTY_FILTERS, evidence: ["green"] }).map((e) => e.id)).toEqual(["A001"]);
+    expect(filterEntities(all, { ...EMPTY_FILTERS, confidence: ["low"] }).map((e) => e.id)).toEqual(["L015", "U001"]);
+  });
+  it("BCE range keeps overlapping entities", () => {
+    expect(filterEntities(all, { ...EMPTY_FILTERS, fromBce: 1500, toBce: 1200 }).map((e) => e.id)).toEqual([
+      "L015",
+      "U001",
+    ]);
+  });
+});
+
+describe("relationshipLabel", () => {
+  const t = { display_name: "Descended from", inverse_display_name: "Ancestor of" };
+  it("uses display_name when the entity is the subject", () => {
+    expect(relationshipLabel(t, true)).toBe("Descended from");
+  });
+  it("uses inverse_display_name when the entity is the object", () => {
+    expect(relationshipLabel(t, false)).toBe("Ancestor of");
+  });
+});
