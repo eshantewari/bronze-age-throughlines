@@ -66,7 +66,9 @@ const STYLE_PAINT: Record<string, { width: number; blur: number; alpha: number }
   dotted_arrow: { width: 3.5, blur: 0, alpha: 0.75 },
 };
 
-const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Feature = any;
+const EMPTY: { type: "FeatureCollection"; features: Feature[] } = { type: "FeatureCollection", features: [] };
 
 const INITIAL_BOUNDS: [[number, number], [number, number]] = [
   [0, 22],
@@ -148,9 +150,9 @@ export default function AtlasMap({
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
     map.on("style.load", () => tune(map));
     map.on("load", () => {
-      map.addSource("rels", { type: "geojson", data: EMPTY });
-      map.addSource("moves", { type: "geojson", data: EMPTY });
-      map.addSource("heads", { type: "geojson", data: EMPTY });
+      map.addSource("rels", { type: "geojson", data: EMPTY as Feature });
+      map.addSource("moves", { type: "geojson", data: EMPTY as Feature });
+      map.addSource("heads", { type: "geojson", data: EMPTY as Feature });
       // Relationship links: hairline, neutral, no arrowheads — subordinate to movement.
       map.addLayer({
         id: "rel-line",
@@ -170,21 +172,21 @@ export default function AtlasMap({
         "line-width": ["get", "width"],
         "line-blur": ["get", "blur"],
         "line-opacity": ["get", "opacity"],
-      } as const;
+      };
       map.addLayer({
         id: "move-corridor",
         type: "line",
         source: "moves",
         filter: ["in", ["get", "style"], ["literal", ["solid_arrow", "soft_arrow"]]],
         layout: { "line-cap": "round" },
-        paint: { ...common } as mapboxgl.LinePaint,
+        paint: { ...common } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
       });
       map.addLayer({
         id: "move-dashed",
         type: "line",
         source: "moves",
         filter: ["==", ["get", "style"], "dashed_arrow"],
-        paint: { ...common, "line-dasharray": [2.5, 2] } as mapboxgl.LinePaint,
+        paint: { ...common, "line-dasharray": [2.5, 2] } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
       });
       map.addLayer({
         id: "move-dotted",
@@ -192,7 +194,7 @@ export default function AtlasMap({
         source: "moves",
         filter: ["==", ["get", "style"], "dotted_arrow"],
         layout: { "line-cap": "round" },
-        paint: { ...common, "line-dasharray": [0.1, 2.2] } as mapboxgl.LinePaint,
+        paint: { ...common, "line-dasharray": [0.1, 2.2] } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
       });
       map.addLayer({
         id: "move-head",
@@ -329,7 +331,7 @@ export default function AtlasMap({
     if (!map || !ready) return;
     const sel = allEntities.find((e) => e.id === selectedId);
     const a = sel ? entityAnchor(sel) : null;
-    const features: GeoJSON.Feature[] = [];
+    const features: Feature[] = [];
     if (a)
       for (const r of relationships) {
         const o = allEntities.find((e) => e.id === r.other.id);
@@ -340,15 +342,15 @@ export default function AtlasMap({
         const coords = same ? curve(a, [b[0] + 1.2, b[1] + 0.8], 0.3) : curve(a, b, 0.12);
         features.push({ type: "Feature", properties: { id: r.id }, geometry: { type: "LineString", coordinates: coords } });
       }
-    (map.getSource("rels") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features });
+    (map.getSource("rels") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
   }, [ready, relationships, selectedId, allEntities]);
 
   // Movements within the timeline window.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    const lines: GeoJSON.Feature[] = [];
-    const heads: GeoJSON.Feature[] = [];
+    const lines: Feature[] = [];
+    const heads: Feature[] = [];
     for (const m of movements) {
       if (!m.origin || !m.destination || m.origin.lat === null || m.origin.lon === null || m.destination.lat === null || m.destination.lon === null)
         continue;
@@ -372,8 +374,8 @@ export default function AtlasMap({
         geometry: { type: "Polygon", coordinates: [arrowHead(pts, Math.min(3, Math.max(1.2, dist * 0.1)))] },
       });
     }
-    (map.getSource("moves") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: lines });
-    (map.getSource("heads") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: heads });
+    (map.getSource("moves") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: lines } as Feature);
+    (map.getSource("heads") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: heads } as Feature);
   }, [ready, movements, selectedId]);
 
   // Fit to selected entity's footprint.
