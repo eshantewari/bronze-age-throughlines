@@ -13,8 +13,8 @@ interface Props {
 }
 
 const INITIAL_BOUNDS: [[number, number], [number, number]] = [
-  [-5, 18],
-  [110, 55],
+  [0, 22],
+  [108, 52],
 ];
 const FAN_RADIUS = 16;
 
@@ -31,8 +31,10 @@ function tune(map: mapboxgl.Map) {
       if (layer.type === "fill" && id.includes("water")) map.setPaintProperty(id, "fill-color", "#d6dcdc");
       if (layer.type === "fill" && (id.includes("land") || id.includes("national-park")))
         map.setPaintProperty(id, "fill-opacity", 0.35);
-      if (layer.type === "line" && id.includes("admin")) {
-        map.setPaintProperty(id, "line-opacity", 0.22);
+      if (layer.type === "line" && id.includes("admin") && id.includes("bg")) {
+        map.setLayoutProperty(id, "visibility", "none");
+      } else if (layer.type === "line" && id.includes("admin")) {
+        map.setPaintProperty(id, "line-opacity", 0.3);
         map.setPaintProperty(id, "line-color", "#8a7f70");
       }
       if (layer.type === "line" && (id.includes("road") || id.includes("rail"))) map.setLayoutProperty(id, "visibility", "none");
