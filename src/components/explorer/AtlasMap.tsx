@@ -163,5 +163,9 @@ export default function AtlasMap({ entities, selectedId, onSelect, rightInset, b
     });
   }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div ref={container} className="absolute inset-0" />;
+  return (
+    <div className="absolute inset-0">
+      <div ref={container} className="h-full w-full" />
+    </div>
+  );
 }
