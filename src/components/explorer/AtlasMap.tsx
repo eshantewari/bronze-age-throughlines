@@ -478,6 +478,56 @@ export default function AtlasMap({
     (map.getSource("rels") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
   }, [ready, relationships, selectedId, allEntities]);
 
+  // Contact corridors within the timeline window. Undirected: no arrowheads.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const BAND_BASE: Record<string, number> = { green: 0.3, yellow: 0.18, red: 0.1, none: 0.14 };
+    const features: Feature[] = [];
+    for (const c of contacts) {
+      const ea = allEntities.find((e) => e.id === c.a.id);
+      const eb = allEntities.find((e) => e.id === c.b.id);
+      const a = ea ? entityAnchor(ea) : null;
+      const b = eb ? entityAnchor(eb) : null;
+      if (!a || !b) continue;
+      const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      // Close endpoints read as a shared contact zone; far ones as a narrower corridor.
+      const bandWidth = Math.min(22, Math.max(10, 26 - dist * 0.35));
+      const conf = c.provenance_confidence === "low" ? 0.55 : c.provenance_confidence === "medium" ? 0.8 : 1;
+      let opacity = BAND_BASE[c.evidence_quality ?? "none"]! * conf;
+      if (selectedId) {
+        const involved = c.a.id === selectedId || c.b.id === selectedId;
+        opacity = involved ? Math.min(0.45, opacity * 1.5) : opacity * 0.25;
+      }
+      features.push({
+        type: "Feature",
+        properties: {
+          id: c.id,
+          family: c.family,
+          bandWidth,
+          bandOpacity: opacity,
+          coreOpacity: Math.min(0.6, opacity * 2.2),
+        },
+        geometry: { type: "LineString", coordinates: curve(a, b, 0.1) },
+      });
+    }
+    (map.getSource("contacts") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
+  }, [ready, contacts, selectedId, allEntities]);
+
+  // Layer toggles: entities (markers), contacts, movements, relationships.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const set = (id: string, on: boolean) => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    };
+    for (const id of ["contact-band", "contact-casing", "contact-core", "contact-hit"]) set(id, layers.contacts);
+    for (const id of ["move-corridor", "move-dashed", "move-dotted", "move-head", "move-hit"]) set(id, layers.movements);
+    for (const id of ["rel-line", "rel-hit"]) set(id, layers.relationships);
+    for (const { el } of markers.current) el.style.display = layers.entities ? "" : "none";
+    if (labelRef.current) labelRef.current.getElement().style.display = layers.entities ? "" : "none";
+  }, [ready, layers, entities, zoomedIn, selectedId]);
+
   // Movements within the timeline window.
   useEffect(() => {
     const map = mapRef.current;
