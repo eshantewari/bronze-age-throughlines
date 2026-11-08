@@ -33,3 +33,4 @@ use the editor.
 - Entity data access and filtering live in src/lib/entities.ts; filtering is a pure function so it can move server-side later.
 - The homepage is a map-first atlas (Mapbox GL, loaded client-only via lazy import); places.map_lat/map_lon are visualization anchors only, never borders.
 - Relationships are shown only from relationship_assertions; never derive them from other fields.
+- Movements render only from movement_assertions (schematic curves between place anchors, filtered by timeline overlap); relationship lines are drawn only for the selected entity.
