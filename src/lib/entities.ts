@@ -137,6 +137,16 @@ export const CONTACT_FAMILIES = [
 export type ContactFamily = (typeof CONTACT_FAMILIES)[number];
 export const CONTACT_FAMILY_SET: ReadonlySet<string> = new Set(CONTACT_FAMILIES);
 
+/** A citation attached to an assertion: the source plus any row-level detail. */
+export interface SourceRef {
+  id: number;
+  title: string;
+  authors: string | null;
+  publication_year: number | null;
+  url: string | null;
+  citation_detail: string | null;
+}
+
 export interface ContactView {
   id: number;
   family: ContactFamily;
@@ -149,7 +159,7 @@ export interface ContactView {
   provenance_confidence: ConfidenceLevel | null;
   qualification: string | null;
   notes: string | null;
-  sources: { id: number; title: string; url: string | null; citation_detail: string | null }[];
+  sources: SourceRef[];
 }
 
 export async function fetchContacts(): Promise<ContactView[]> {
@@ -160,7 +170,7 @@ export async function fetchContacts(): Promise<ContactView[]> {
        relationship_types!inner(display_name, relationship_family),
        subject:ontology_entities!relationship_assertions_subject_entity_id_fkey(id, canonical_name),
        object:ontology_entities!relationship_assertions_object_entity_id_fkey(id, canonical_name),
-       relationship_sources(citation_detail, sources(id, title, url))`,
+       relationship_sources(citation_detail, sources(id, title, authors, publication_year, url))`,
     )
     .in("relationship_types.relationship_family", [...CONTACT_FAMILIES]);
   if (error) throw new Error(error.message);
@@ -183,6 +193,8 @@ export async function fetchContacts(): Promise<ContactView[]> {
       .map((s: any) => ({
         id: s.sources.id,
         title: s.sources.title,
+        authors: s.sources.authors ?? null,
+        publication_year: s.sources.publication_year ?? null,
         url: s.sources.url ?? null,
         citation_detail: s.citation_detail,
       })),
@@ -217,7 +229,7 @@ export interface RelationshipView {
   provenance_confidence: ConfidenceLevel | null;
   qualification: string | null;
   notes: string | null;
-  sources: { id: number; title: string; url: string | null; citation_detail: string | null }[];
+  sources: SourceRef[];
 }
 
 /** Forward edges use display_name; when the entity is the object, use inverse_display_name. */
@@ -255,7 +267,7 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
        relationship_types(display_name, inverse_display_name, relationship_family),
        subject:ontology_entities!relationship_assertions_subject_entity_id_fkey(id, canonical_name, entity_type),
        object:ontology_entities!relationship_assertions_object_entity_id_fkey(id, canonical_name, entity_type),
-       relationship_sources(citation_detail, sources(id, title, url))`,
+       relationship_sources(citation_detail, sources(id, title, authors, publication_year, url))`,
     )
     .or(`subject_entity_id.eq.${entityId},object_entity_id.eq.${entityId}`);
   if (error) throw new Error(error.message);
@@ -282,6 +294,8 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
           sources: (r.relationship_sources ?? []).map((s: any) => ({
             id: s.sources?.id,
             title: s.sources?.title ?? "Untitled source",
+            authors: s.sources?.authors ?? null,
+            publication_year: s.sources?.publication_year ?? null,
             url: s.sources?.url ?? null,
             citation_detail: s.citation_detail,
           })),
@@ -436,7 +450,7 @@ export interface Movement {
   provenance_confidence: ConfidenceLevel | null;
   qualification: string | null;
   notes: string | null;
-  sources: { id: number; title: string; url: string | null; citation_detail: string | null }[];
+  sources: SourceRef[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -450,7 +464,7 @@ export async function fetchMovements(): Promise<Movement[]> {
        movement_types(display_name, default_visual_style),
        origin:places!movement_assertions_origin_place_id_fkey(id, canonical_name, map_lat, map_lon),
        destination:places!movement_assertions_destination_place_id_fkey(id, canonical_name, map_lat, map_lon),
-       movement_sources(citation_detail, sources(id, title, url))`,
+       movement_sources(citation_detail, sources(id, title, authors, publication_year, url))`,
   );
   if (error) throw new Error(error.message);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -475,6 +489,8 @@ export async function fetchMovements(): Promise<Movement[]> {
       .map((s: any) => ({
         id: s.sources.id,
         title: s.sources.title,
+        authors: s.sources.authors ?? null,
+        publication_year: s.sources.publication_year ?? null,
         url: s.sources.url ?? null,
         citation_detail: s.citation_detail,
       })),

@@ -11,6 +11,7 @@ import {
   type LayerVisibility,
   type Movement,
   type RelationshipView,
+  type SourceRef,
 } from "@/lib/entities";
 
 interface Props {
@@ -269,13 +270,23 @@ export default function AtlasMap({
         paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 },
       });
 
-      const pop = new mapboxgl.Popup({ closeButton: true, closeOnClick: true, offset: 8, className: "tl-popup", maxWidth: "300px" });
-      const srcHtml = (list: { title: string; url: string | null }[]) =>
-        list.length
-          ? `<div class="tl-pop-meta">Sources: ${list
-              .map((x) => (x.url ? `<a href="${escape(x.url)}" target="_blank" rel="noreferrer" style="text-decoration:underline">${escape(x.title)}</a>` : escape(x.title)))
-              .join("; ")}</div>`
-          : `<div class="tl-pop-meta">No sources linked.</div>`;
+      const pop = new mapboxgl.Popup({ closeButton: true, closeOnClick: true, offset: 8, className: "tl-popup", maxWidth: "340px" });
+      // Each citation gets its own line: authors (year), linked title, then any
+      // row-level detail — so multi-source assertions read as a reference list.
+      const srcHtml = (list: SourceRef[]) => {
+        if (!list.length) return `<div class="tl-pop-meta">No sources linked.</div>`;
+        const items = list
+          .map((x) => {
+            const head = [x.authors, x.publication_year ? `(${x.publication_year})` : null].filter(Boolean).join(" ");
+            const title = x.url
+              ? `<a href="${escape(x.url)}" target="_blank" rel="noreferrer" style="text-decoration:underline">${escape(x.title)}</a>`
+              : escape(x.title);
+            const lead = head ? `${escape(head)} — ${title}` : title;
+            return `<li style="margin:2px 0">${lead}${x.citation_detail ? ` <span style="opacity:0.75">· ${escape(x.citation_detail)}</span>` : ""}</li>`;
+          })
+          .join("");
+        return `<div class="tl-pop-meta" style="margin-top:4px">Sources (${list.length}):</div><ul style="margin:2px 0 0;padding-left:16px">${items}</ul>`;
+      };
       map.on("click", "move-hit", (ev) => {
         const id = (ev.features?.[0] as Feature)?.properties?.["id"];
         const m = dataRef.current.movements.find((x) => x.id === id);
@@ -331,6 +342,7 @@ export default function AtlasMap({
       setReady(true);
     });
     mapRef.current = map;
+    if (import.meta.env.DEV) (window as unknown as { __tlMap?: mapboxgl.Map }).__tlMap = map;
     return () => {
       map.remove();
       mapRef.current = null;
