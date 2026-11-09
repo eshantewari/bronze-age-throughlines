@@ -59,7 +59,7 @@ export function ControlPanel({
     if (window.innerWidth < 768) setOpen(false);
   }, []);
   return (
-    <div className="pointer-events-auto max-h-[calc(100dvh-150px)] w-[calc(100vw-2rem)] max-w-[300px] overflow-y-auto rounded-md border border-border bg-glass shadow-atlas-panel backdrop-blur-md">
+    <div className="atlas-panel pointer-events-auto max-h-[calc(100dvh-150px)] w-[calc(100vw-2rem)] max-w-[300px] overflow-y-auto rounded-md border border-border bg-glass shadow-atlas-panel backdrop-blur-md">
       <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
         <div>
           <p className="font-serif text-xl leading-none tracking-tight">
@@ -234,7 +234,7 @@ export function Timeline({
   const pos = (bce: number) => `${((TIMELINE_MIN_BCE - bce) / span) * 100}%`;
   const full = from === TIMELINE_MIN_BCE && to === TIMELINE_MAX_BCE;
   return (
-    <div className="atlas-timeline pointer-events-auto rounded-md border border-border bg-glass px-5 pb-3 pt-3 shadow-atlas-panel backdrop-blur-md sm:px-7">
+    <div className="atlas-panel atlas-timeline pointer-events-auto rounded-md border border-border bg-glass px-5 pb-3 pt-3 shadow-atlas-panel backdrop-blur-md sm:px-7">
       <div className="mb-2 flex items-baseline justify-between gap-4">
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Time window</p>
         <p className="font-serif text-lg tabular-nums leading-none sm:text-xl" data-testid="timeline-range">
@@ -290,7 +290,7 @@ export function Timeline({
 export function Legend() {
   const [open, setOpen] = useState(false);
   return (
-    <div className="pointer-events-auto max-w-[260px] rounded-md border border-border bg-glass text-xs shadow-atlas-panel backdrop-blur-md">
+    <div className="atlas-panel pointer-events-auto max-w-[260px] rounded-md border border-border bg-glass text-xs shadow-atlas-panel backdrop-blur-md">
       <Button variant="ghost" size="sm"
         type="button"
         onClick={() => setOpen((o) => !o)}

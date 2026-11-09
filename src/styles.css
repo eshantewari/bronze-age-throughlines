@@ -138,26 +138,26 @@
   --type-language: oklch(0.53 0.15 300);
   --type-umbrella: oklch(0.57 0.12 85);
   --glass: oklch(1 0 0 / 0.97);
-  --map-land: oklch(0.755 0.032 85);
-  --map-water: oklch(0.344 0.028 230);
-  --map-earth: oklch(0.62 0.032 110);
-  --map-border: oklch(0.53 0.022 85);
-  --map-label: oklch(0.43 0.027 85);
-  --map-water-label: oklch(0.7 0.02 220);
-  --map-contact: oklch(0.527 0.043 165);
-  --map-contact-core: oklch(0.42 0.04 165);
-  --map-relationship: oklch(0.46 0.025 90);
-  --map-movement-strong: oklch(0.556 0.081 77);
-  --map-movement-debated: oklch(0.527 0.043 165);
-  --map-movement-weak: oklch(0.537 0.092 41);
-  --map-movement-none: oklch(0.48 0.025 90);
+  --map-land: oklch(0.985 0.002 250);
+  --map-water: oklch(0.94 0.014 230);
+  --map-earth: oklch(0.91 0.008 150);
+  --map-border: oklch(0.58 0.012 250);
+  --map-label: oklch(0.4 0.015 250);
+  --map-water-label: oklch(0.48 0.025 230);
+  --map-contact: oklch(0.55 0.13 175);
+  --map-contact-core: oklch(0.42 0.105 175);
+  --map-relationship: oklch(0.45 0.035 250);
+  --map-movement-strong: oklch(0.48 0.15 155);
+  --map-movement-debated: oklch(0.63 0.16 80);
+  --map-movement-weak: oklch(0.55 0.19 28);
+  --map-movement-none: oklch(0.48 0.025 250);
   --shadow-panel: 0 10px 40px -16px oklch(0.15 0.01 95 / 0.28);
   --shadow-drawer: 0 0 60px -20px oklch(0.15 0.01 95 / 0.3);
   --shadow-map-label: 0 4px 16px -6px oklch(0.15 0.01 95 / 0.5);
 }
 
-/* Preserve the archaeological brown palette only in the time window. */
-.atlas-timeline {
+/* Brown floating atlas panels stay independent of the light map and pages. */
+.atlas-panel {
   --background: oklch(0.269 0.012 125);
   --foreground: oklch(0.878 0.029 85);
   --primary: oklch(0.668 0.093 79);
@@ -166,6 +166,7 @@
   --accent: oklch(0.368 0.035 78);
   --accent-foreground: oklch(0.895 0.042 85);
   --border: oklch(0.427 0.026 85);
+  --input: oklch(0.474 0.026 85);
   --ring: var(--primary);
   --glass: oklch(0.279 0.012 110 / 0.96);
   color: var(--foreground);
