@@ -1,5 +1,5 @@
 # Current tasks
-- [ ] Add and verify an interactive local SVG map fallback, retaining the records list.
+- [x] Add and verify an interactive local SVG map fallback, retaining the records list.
 - [x] Handle blocked WebGL without crashing the atlas and verify record selection in the fallback.
 - [x] Keep full citations on shareable pages only; remove atlas popup and drawer citations.
 - [x] Apply the archaeological museum-gallery theme without changing atlas behavior.
