@@ -442,7 +442,8 @@ export default function AtlasMap({
     labelRef.current?.remove();
     labelRef.current = null;
     const map = mapRef.current;
-    const sel = selectedId ? allEntities.find((e) => e.id === selectedId) : null;
+    // Only label the selection when it's actually on the map (e.g. inside the time window).
+    const sel = selectedId ? entities.find((e) => e.id === selectedId) : null;
     const anchor = sel ? entityAnchor(sel) : null;
     if (map && sel && anchor) {
       const el = document.createElement("div");
