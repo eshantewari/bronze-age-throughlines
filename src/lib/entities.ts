@@ -210,12 +210,15 @@ export interface LayerVisibility {
   contacts: boolean;
   movements: boolean;
   relationships: boolean;
+  /** HYDE population-density backdrop; off by default. */
+  density: boolean;
 }
 export const DEFAULT_LAYERS: LayerVisibility = {
   entities: true,
   contacts: true,
   movements: true,
   relationships: true,
+  density: false,
 };
 
 export interface RelationshipView {
@@ -513,6 +516,45 @@ export function overlapsWindow(
   if (toBce !== null && s < toBce) return false;
   if (fromBce !== null && e > fromBce) return false;
   return true;
+}
+
+/** A HYDE population-density snapshot with a downloadable GeoJSON asset. */
+export interface DensitySnapshot {
+  id: number;
+  year_bce: number;
+  source_dataset: string;
+  asset_url: string;
+}
+
+async function fetchDensitySnapshots(): Promise<DensitySnapshot[]> {
+  const { data, error } = await supabase
+    .from("population_density_snapshots")
+    .select("id, year_bce, source_dataset, asset_url")
+    .not("asset_url", "is", null)
+    .order("year_bce", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as DensitySnapshot[];
+}
+
+export const densitySnapshotsQuery = () =>
+  queryOptions({ queryKey: ["density-snapshots"], queryFn: fetchDensitySnapshots, staleTime: 60_000 });
+
+/**
+ * Nearest density snapshot to the timeline window midpoint. The atlas never
+ * interpolates between snapshots — it always shows one real modeled year.
+ */
+export function nearestDensitySnapshot(
+  snaps: DensitySnapshot[],
+  fromBce: number | null,
+  toBce: number | null,
+): DensitySnapshot | null {
+  if (!snaps.length) return null;
+  const from = fromBce ?? TIMELINE_MIN_BCE;
+  const to = toBce ?? TIMELINE_MAX_BCE;
+  const mid = (from + to) / 2;
+  return snaps.reduce((best, s) =>
+    Math.abs(s.year_bce - mid) < Math.abs(best.year_bce - mid) ? s : best,
+  );
 }
 
 /** Average of an entity's mapped place anchors, or null. */
