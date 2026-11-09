@@ -92,15 +92,21 @@ function Atlas() {
   const isMobile = useIsMobile();
   const controlsRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const [timelineInset, setTimelineInset] = useState(160);
   const [panelInsets, setPanelInsets] = useState({ top: 180, bottom: 0 });
   useEffect(() => {
-    const measure = () => setPanelInsets({
-      top: (controlsRef.current?.getBoundingClientRect().bottom ?? 156) + 16,
-      bottom: drawerRef.current?.getBoundingClientRect().height ?? 0,
-    });
+    const measure = () => {
+      setPanelInsets({
+        top: (controlsRef.current?.getBoundingClientRect().bottom ?? 156) + 16,
+        bottom: drawerRef.current?.getBoundingClientRect().height ?? 0,
+      });
+      setTimelineInset((timelineRef.current?.getBoundingClientRect().height ?? 128) + 32);
+    };
     const observer = new ResizeObserver(measure);
     if (controlsRef.current) observer.observe(controlsRef.current);
     if (drawerRef.current) observer.observe(drawerRef.current);
+    if (timelineRef.current) observer.observe(timelineRef.current);
     measure();
     return () => observer.disconnect();
   }, [selectedId, isMobile]);
@@ -152,7 +158,7 @@ function Atlas() {
     <div className="relative h-dvh w-full overflow-hidden bg-background">
       {mapUnavailable ? (
         <div className={`absolute bottom-40 left-4 right-4 md:left-[340px] md:top-6 ${selected && !isMobile ? "md:right-[464px]" : "md:right-20"}`}
-          style={isMobile ? { top: panelInsets.top, bottom: selected ? panelInsets.bottom + 16 : 160 } : undefined}>
+          style={isMobile ? { top: panelInsets.top, bottom: selected ? panelInsets.bottom + 16 : timelineInset } : undefined}>
           <AtlasFallback entities={visible} selectedId={selectedId} onSelect={select} onRetry={() => setMapUnavailable(false)} />
         </div>
       ) : <ClientOnly fallback={<MapFallback />}>
@@ -210,6 +216,7 @@ function Atlas() {
       </div>
 
       <div
+        ref={timelineRef}
         className={`pointer-events-none absolute inset-x-4 bottom-4 z-10 flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end ${selectedId && isMobile ? "hidden" : "flex"}`}
         style={{ right: selected && !isMobile ? 456 : 16 }}
       >
