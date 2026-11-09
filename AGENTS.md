@@ -41,3 +41,4 @@ use the editor.
 - Pan selected map entities at the current zoom using measured control and drawer insets, and dismiss marker previews on selection, so overlays cannot hide the selected anchor or reset the user's scale. Pan only when the selection changes — never on timeline or filter updates, so exploring other eras/regions doesn't drag the view back.
 - Size movement arrowheads in projected screen pixels and refresh on zoom/resize, so they stay proportional to pixel-based corridor strokes.
 - Keep atlas selection intent in the URL and derive its active visibility through the pure atlas-selection helper, so timeline changes temporarily hide details without forgetting the selection; explicit dismissal clears the intent.
+- The population-density backdrop is a model-based HYDE layer below every other map layer: it snaps to the nearest real snapshot year (never interpolates), is never filtered by selection, and is never attributed to an ontology entity.
