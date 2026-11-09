@@ -168,6 +168,7 @@ export default function AtlasMap({
   const hoverPopupRef = useRef<mapboxgl.Popup | null>(null);
   const assertionPopupRef = useRef<mapboxgl.Popup | null>(null);
   const selectedIdRef = useRef(selectedId);
+  const clickedAnchorRef = useRef<{ id: string; anchor: LngLat; offset: [number, number] } | null>(null);
   selectedIdRef.current = selectedId;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
@@ -442,6 +443,7 @@ export default function AtlasMap({
           popup.remove();
           assertionPopupRef.current?.remove();
           document.querySelectorAll(".tl-mark.is-hover").forEach((m) => m.classList.remove("is-hover"));
+          clickedAnchorRef.current = { id: entity.id, anchor: [lon, lat], offset };
           onSelectRef.current(entity.id);
         });
         const marker = new mapboxgl.Marker({ element: el, offset }).setLngLat([lon, lat]).addTo(map);
@@ -601,21 +603,21 @@ export default function AtlasMap({
     };
   }, [ready, movements, selectedId]);
 
-  // Fit the selection into the measured space between atlas controls and details.
+  // Pan into the unobscured map area without changing the user's zoom.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !selectedId) return;
     const e = entities.find((x) => x.id === selectedId);
-    const pts = e?.places.filter((p) => p.lat !== null && p.lon !== null) ?? [];
-    if (!pts.length) return;
-    const b = new mapboxgl.LngLatBounds();
-    pts.forEach((p) => {
-      if (p.lon !== null && p.lat !== null) b.extend([p.lon, p.lat]);
-    });
-    map.fitBounds(b, {
-      padding: { top: topInset + 24, left: leftInset + 24, right: rightInset + 24, bottom: bottomInset + 48 },
-      maxZoom: 4,
-      duration: 900,
+    const clicked = clickedAnchorRef.current?.id === selectedId ? clickedAnchorRef.current : null;
+    const anchor = clicked?.anchor ?? (e ? entityAnchor(e) : null);
+    if (!anchor) return;
+    map.easeTo({
+      center: anchor,
+      zoom: map.getZoom(),
+      padding: { top: 0, left: 0, right: 0, bottom: 0 },
+      retainPadding: false,
+      offset: [(leftInset - rightInset) / 2 - (clicked?.offset[0] ?? 0), (topInset - bottomInset - 24) / 2 - (clicked?.offset[1] ?? 0)],
+      duration: 600,
     });
   }, [ready, selectedId, rightInset, leftInset, topInset, bottomInset, entities]);
 
