@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_FILTERS, filterEntities, relationshipLabel, type Entity } from "./entities";
+import {
+  EMPTY_FILTERS,
+  filterEntities,
+  nearestDensitySnapshot,
+  relationshipLabel,
+  type DensitySnapshot,
+  type Entity,
+} from "./entities";
 
 const base = (o: Partial<Entity>): Entity => ({
   id: "X",
