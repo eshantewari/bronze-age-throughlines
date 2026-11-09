@@ -342,6 +342,7 @@ export default function AtlasMap({
       setReady(true);
     });
     mapRef.current = map;
+    if (import.meta.env.DEV) (window as unknown as { __tlMap?: mapboxgl.Map }).__tlMap = map;
     return () => {
       map.remove();
       mapRef.current = null;
