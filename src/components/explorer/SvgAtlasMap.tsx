@@ -160,7 +160,7 @@ export default function SvgAtlasMap(props: Props) {
         }).sort((a, b) => Number(a.key === selectedId) - Number(b.key === selectedId));
       })}
     </svg>
-    <div className="absolute right-2.5 top-2.5 flex flex-col rounded-md border border-border bg-glass">
+    <div className="absolute top-2.5 flex flex-col rounded-md border border-border bg-glass" style={{ right: props.rightInset ? props.rightInset - 10 : 10 }}>
       <Button variant="ghost" size="icon" className="h-8 w-8 rounded-none" title="Zoom in" aria-label="Zoom in" onClick={() => changeZoom(1.4)}><Plus className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8 rounded-none border-t border-border" title="Zoom out" aria-label="Zoom out" onClick={() => changeZoom(1 / 1.4)}><Minus className="h-4 w-4" /></Button>
     </div>

@@ -192,7 +192,8 @@ function Atlas() {
         </Suspense>
       </ClientOnly>}
 
-      {mapUnavailable && <div className="atlas-panel absolute right-2.5 top-[124px] z-10 flex flex-col rounded-md border border-border bg-glass md:top-[82px]">
+      {mapUnavailable && <div className="atlas-panel absolute top-[124px] z-10 flex flex-col rounded-md border border-border bg-glass md:top-[82px]"
+        style={{ right: selected && !isMobile ? 450 : 10 }}>
         <Button variant="ghost" size="icon" className="h-8 w-8" title={fallbackList ? "Show map" : "Show records"}
           aria-label={fallbackList ? "Show map" : "Show records"} onClick={() => setFallbackList((v) => !v)}>
           {fallbackList ? <Map className="h-4 w-4" /> : <List className="h-4 w-4" />}
