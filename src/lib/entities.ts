@@ -227,6 +227,24 @@ export function relationshipLabel(
   return type.inverse_display_name ?? type.display_name;
 }
 
+/**
+ * Chronological ordering: earliest date first (BCE: bigger number = earlier).
+ * Undated assertions sort last, after every dated one.
+ */
+export function sortByChronology<T extends { start_year_bce: number | null; end_year_bce: number | null }>(
+  items: T[],
+): T[] {
+  const earliest = (i: T) => i.start_year_bce ?? i.end_year_bce;
+  return [...items].sort((a, b) => {
+    const ea = earliest(a);
+    const eb = earliest(b);
+    if (ea === null && eb === null) return 0;
+    if (ea === null) return 1;
+    if (eb === null) return -1;
+    return eb - ea;
+  });
+}
+
 export async function fetchRelationships(entityId: string): Promise<RelationshipView[]> {
   const { data, error } = await supabase
     .from("relationship_assertions")
@@ -240,7 +258,10 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
     .or(`subject_entity_id.eq.${entityId},object_entity_id.eq.${entityId}`);
   if (error) throw new Error(error.message);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).filter((r: any) => !CONTACT_FAMILY_SET.has(r.relationship_types?.relationship_family)).map((r: any) => {
+  return sortByChronology(
+    (data ?? [])
+      .filter((r: any) => !CONTACT_FAMILY_SET.has(r.relationship_types?.relationship_family))
+      .map((r: any) => {
     const isSubject = r.subject_entity_id === entityId;
     return {
       id: r.id,
