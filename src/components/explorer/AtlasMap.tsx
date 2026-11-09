@@ -11,7 +11,6 @@ import {
   type LayerVisibility,
   type Movement,
   type RelationshipView,
-  type SourceRef,
 } from "@/lib/entities";
 
 interface Props {
@@ -32,7 +31,22 @@ interface Props {
   layers: LayerVisibility;
 }
 
-const EVIDENCE_HEX: Record<string, string> = { green: "#5a8a68", yellow: "#a8853c", red: "#a85a44", none: "#8a7f70" };
+const EVIDENCE_COLOR_TOKEN: Record<string, string> = {
+  green: "--map-movement-strong", yellow: "--map-movement-debated",
+  red: "--map-movement-weak", none: "--map-movement-none",
+};
+
+/** Mapbox requires RGB colors; resolve the shared OKLCH design tokens in the browser. */
+function themeColor(token: string): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext("2d");
+  if (!context) return "transparent";
+  context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r}, ${g}, ${b})`;
+}
 const EVIDENCE_ALPHA: Record<string, number> = { green: 1, yellow: 0.72, red: 0.5, none: 0.5 };
 
 type LngLat = [number, number];
@@ -94,24 +108,27 @@ function tune(map: mapboxgl.Map) {
   for (const layer of style.layers ?? []) {
     const id = layer.id;
     try {
-      if (layer.type === "background") map.setPaintProperty(id, "background-color", "#efe9de");
-      if (layer.type === "fill" && id.includes("water")) map.setPaintProperty(id, "fill-color", "#d6dcdc");
+      if (layer.type === "background") map.setPaintProperty(id, "background-color", themeColor("--map-land"));
+      if (layer.type === "fill" && id.includes("water")) map.setPaintProperty(id, "fill-color", themeColor("--map-water"));
       if (layer.type === "fill" && (id.includes("land") || id.includes("national-park")))
-        map.setPaintProperty(id, "fill-opacity", 0.35);
+        {
+          map.setPaintProperty(id, "fill-color", themeColor("--map-earth"));
+          map.setPaintProperty(id, "fill-opacity", 0.16);
+        }
       if (layer.type === "line" && id.includes("admin") && id.includes("bg")) {
         map.setLayoutProperty(id, "visibility", "none");
       } else if (layer.type === "line" && id.includes("admin")) {
-        map.setPaintProperty(id, "line-opacity", 0.3);
-        map.setPaintProperty(id, "line-color", "#8a7f70");
+        map.setPaintProperty(id, "line-opacity", 0.18);
+        map.setPaintProperty(id, "line-color", themeColor("--map-border"));
       }
       if (layer.type === "line" && (id.includes("road") || id.includes("rail"))) map.setLayoutProperty(id, "visibility", "none");
       if (layer.type === "symbol") {
         if (id.includes("road") || id.includes("poi") || id.includes("transit") || id.includes("airport"))
           map.setLayoutProperty(id, "visibility", "none");
         else {
-          map.setPaintProperty(id, "text-opacity", id.includes("water") ? 0.55 : 0.4);
-          map.setPaintProperty(id, "text-color", id.includes("water") ? "#6f7f84" : "#6b6255");
-          map.setPaintProperty(id, "text-halo-color", "#efe9de");
+          map.setPaintProperty(id, "text-opacity", id.includes("water") ? 0.55 : 0.27);
+          map.setPaintProperty(id, "text-color", themeColor(id.includes("water") ? "--map-water-label" : "--map-label"));
+          map.setPaintProperty(id, "text-halo-color", themeColor(id.includes("water") ? "--map-water" : "--map-land"));
         }
       }
     } catch {
@@ -178,7 +195,7 @@ export default function AtlasMap({
         source: "contacts",
         layout: { "line-cap": "round" },
         paint: {
-          "line-color": "#8a7f70",
+          "line-color": themeColor("--map-contact"),
           "line-width": ["get", "bandWidth"],
           "line-blur": 6,
           "line-opacity": ["get", "bandOpacity"],
@@ -191,7 +208,7 @@ export default function AtlasMap({
         filter: ["==", ["get", "family"], "military_contact"],
         layout: { "line-cap": "round" },
         paint: {
-          "line-color": "#6b6255",
+          "line-color": themeColor("--map-contact-core"),
           "line-width": ["+", ["get", "bandWidth"], 3],
           "line-blur": 0,
           "line-opacity": ["*", ["get", "bandOpacity"], 0.35],
@@ -203,7 +220,7 @@ export default function AtlasMap({
         source: "contacts",
         layout: { "line-cap": "round" },
         paint: {
-          "line-color": "#6b6255",
+          "line-color": themeColor("--map-contact-core"),
           "line-width": 1.4,
           "line-opacity": ["get", "coreOpacity"],
         } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -212,7 +229,7 @@ export default function AtlasMap({
         id: "contact-hit",
         type: "line",
         source: "contacts",
-        paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 },
+        paint: { "line-color": themeColor("--map-relationship"), "line-width": 18, "line-opacity": 0 },
       });
       // Relationship links: hairline, neutral, no arrowheads — subordinate to movement.
       map.addLayer({
@@ -220,13 +237,13 @@ export default function AtlasMap({
         type: "line",
         source: "rels",
         layout: { "line-cap": "round" },
-        paint: { "line-color": "#6b6255", "line-width": 1.3, "line-opacity": 0.75 },
+        paint: { "line-color": themeColor("--map-relationship"), "line-width": 1.3, "line-opacity": 0.75 },
       });
       map.addLayer({
         id: "rel-hit",
         type: "line",
         source: "rels",
-        paint: { "line-color": "#000", "line-width": 14, "line-opacity": 0 },
+        paint: { "line-color": themeColor("--map-relationship"), "line-width": 14, "line-opacity": 0 },
       });
       const common = {
         "line-color": ["get", "color"],
@@ -267,26 +284,10 @@ export default function AtlasMap({
         id: "move-hit",
         type: "line",
         source: "moves",
-        paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 },
+        paint: { "line-color": themeColor("--map-relationship"), "line-width": 18, "line-opacity": 0 },
       });
 
-      const pop = new mapboxgl.Popup({ closeButton: true, closeOnClick: true, offset: 8, className: "tl-popup", maxWidth: "340px" });
-      // Each citation gets its own line: authors (year), linked title, then any
-      // row-level detail — so multi-source assertions read as a reference list.
-      const srcHtml = (list: SourceRef[]) => {
-        if (!list.length) return `<div class="tl-pop-meta">No sources linked.</div>`;
-        const items = list
-          .map((x) => {
-            const head = [x.authors, x.publication_year ? `(${x.publication_year})` : null].filter(Boolean).join(" ");
-            const title = x.url
-              ? `<a href="${escape(x.url)}" target="_blank" rel="noreferrer" style="text-decoration:underline">${escape(x.title)}</a>`
-              : escape(x.title);
-            const lead = head ? `${escape(head)} — ${title}` : title;
-            return `<li style="margin:2px 0">${lead}${x.citation_detail ? ` <span style="opacity:0.75">· ${escape(x.citation_detail)}</span>` : ""}</li>`;
-          })
-          .join("");
-        return `<div class="tl-pop-meta" style="margin-top:4px">Sources (${list.length}):</div><ul style="margin:2px 0 0;padding-left:16px">${items}</ul>`;
-      };
+      const pop = new mapboxgl.Popup({ closeButton: true, closeOnClick: true, offset: 8, className: "tl-popup", maxWidth: "280px" });
       map.on("click", "move-hit", (ev) => {
         const id = (ev.features?.[0] as Feature)?.properties?.["id"];
         const m = dataRef.current.movements.find((x) => x.id === id);
@@ -297,8 +298,7 @@ export default function AtlasMap({
             `<div class="tl-pop-type">${escape(m.type_label)} · schematic</div>
              <div class="tl-pop-name">${escape(m.origin?.name ?? "?")} → ${escape(m.destination?.name ?? "?")}</div>
              <div class="tl-pop-meta">${formatBce(m.start_year_bce, m.end_year_bce)}${m.evidence_quality ? ` · ${EVIDENCE_LABEL[m.evidence_quality]}` : ""}${m.provenance_confidence ? ` · ${m.provenance_confidence} confidence` : ""}</div>
-             ${m.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(m.qualification)}</div>` : ""}
-             ${srcHtml(m.sources)}`,
+             ${m.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(m.qualification)}</div>` : ""}`,
           )
           .addTo(map);
         onSelectRef.current(m.entity_id);
@@ -314,7 +314,6 @@ export default function AtlasMap({
              <div class="tl-pop-name">${escape(c.a.canonical_name)} ↔ ${escape(c.b.canonical_name)}</div>
              <div class="tl-pop-meta">${formatBce(c.start_year_bce, c.end_year_bce)}${c.evidence_quality ? ` · ${EVIDENCE_LABEL[c.evidence_quality]}` : ""}${c.provenance_confidence ? ` · ${c.provenance_confidence} confidence` : ""}</div>
              ${c.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(c.qualification)}</div>` : ""}
-             ${srcHtml(c.sources)}
              <div class="tl-pop-meta" style="margin-top:4px;font-style:italic">Contact does not imply migration.</div>`,
           )
           .addTo(map);
@@ -329,8 +328,7 @@ export default function AtlasMap({
             `<div class="tl-pop-type">Relationship · ${escape(r.label)}</div>
              <div class="tl-pop-name">${escape(r.other.canonical_name)}</div>
              <div class="tl-pop-meta">${formatBce(r.start_year_bce, r.end_year_bce)}${r.evidence_quality ? ` · ${EVIDENCE_LABEL[r.evidence_quality]}` : ""}${r.provenance_confidence ? ` · ${r.provenance_confidence} confidence` : ""}</div>
-             ${r.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(r.qualification)}</div>` : ""}
-             ${srcHtml(r.sources)}`,
+             ${r.qualification ? `<div class="tl-pop-meta" style="margin-top:4px">${escape(r.qualification)}</div>` : ""}`,
           )
           .addTo(map);
       });
@@ -557,7 +555,7 @@ export default function AtlasMap({
       const ev = m.evidence_quality ?? "none";
       const dim = !!selectedId && m.entity_id !== selectedId ? 0.3 : 1;
       const opacity = p.alpha * EVIDENCE_ALPHA[ev]! * dim;
-      const color = EVIDENCE_HEX[ev]!;
+      const color = themeColor(EVIDENCE_COLOR_TOKEN[ev] ?? "--map-movement-none");
       const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
       lines.push({
         type: "Feature",
