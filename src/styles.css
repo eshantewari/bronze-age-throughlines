@@ -145,6 +145,7 @@
   --map-label: oklch(0.4 0.015 250);
   --map-water-label: oklch(0.48 0.025 230);
   --map-contact: oklch(0.55 0.13 175);
+  --map-density: oklch(0.62 0.09 80);
   --map-contact-core: oklch(0.42 0.105 175);
   --map-relationship: oklch(0.45 0.035 250);
   --map-movement-strong: oklch(0.48 0.15 155);
@@ -283,6 +284,8 @@
 }
 .tl-cluster:hover { transform: scale(1.12); }
 .tl-cluster.is-dimmed { opacity: 0.35; }
+
+.tl-density-dot { background: var(--map-density); }
 
 /* Name chip shown for the selected entity only. */
 .tl-label {

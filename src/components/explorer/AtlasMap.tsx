@@ -31,6 +31,8 @@ interface Props {
   /** Contact assertions already filtered to the timeline window. */
   contacts: ContactView[];
   layers: LayerVisibility;
+  /** GeoJSON URL of the active HYDE density snapshot, or null when the layer is off. */
+  densityUrl: string | null;
 }
 
 const EVIDENCE_COLOR_TOKEN: Record<string, string> = {
@@ -156,6 +158,7 @@ export default function AtlasMap({
   relationships,
   contacts,
   layers,
+  densityUrl,
 }: Props) {
   const [ready, setReady] = useState(false);
   const [zoomedIn, setZoomedIn] = useState(false);
@@ -195,6 +198,39 @@ export default function AtlasMap({
     const syncZoom = () => setZoomedIn(map.getZoom() >= CLUSTER_ZOOM);
     map.on("zoomend", syncZoom);
     map.on("load", () => {
+      // Density backdrop first: it must sit below every other atlas layer.
+      map.addSource("density", { type: "geojson", data: EMPTY as Feature });
+      map.addLayer({
+        id: "density",
+        type: "circle",
+        source: "density",
+        layout: { visibility: "none" },
+        paint: {
+          "circle-color": themeColor("--map-density"),
+          "circle-radius": [
+            "interpolate", ["linear"], ["zoom"],
+            1.5, ["*", ["get", "visual_weight"], 0.45],
+            7, ["*", ["get", "visual_weight"], 2.2],
+          ],
+          "circle-opacity": 0.3,
+          "circle-blur": 0.35,
+        },
+      });
+      const densityPopup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, className: "tl-popup", offset: 10 });
+      map.on("mousemove", "density", (e) => {
+        const f = e.features?.[0] as unknown as { properties?: Record<string, unknown> } | undefined;
+        const p = f?.properties as { population_density?: number; year_bce?: number } | undefined;
+        if (!p) return;
+        densityPopup
+          .setLngLat(e.lngLat)
+          .setHTML(
+            `<div class="tl-pop-type">Modeled estimate · HYDE 3.2.1</div>` +
+            `<div class="tl-pop-name">≈ ${Number(p.population_density ?? 0).toFixed(1)} people/km²</div>` +
+            `<div class="tl-pop-meta">${p.year_bce} BCE snapshot</div>`,
+          )
+          .addTo(map);
+      });
+      map.on("mouseleave", "density", () => densityPopup.remove());
       map.addSource("contacts", { type: "geojson", data: EMPTY as Feature });
       map.addSource("rels", { type: "geojson", data: EMPTY as Feature });
       map.addSource("moves", { type: "geojson", data: EMPTY as Feature });
@@ -547,13 +583,45 @@ export default function AtlasMap({
     (map.getSource("contacts") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
   }, [ready, contacts, selectedId, allEntities]);
 
-  // Layer toggles: entities (markers), contacts, movements, relationships.
+  // Density backdrop: at most one snapshot loaded at a time, swapped when the
+  // timeline moves to a different snapshot year. Never filtered by selection.
+  const densityCache = useRef<Record<string, Feature>>({});
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const src = map.getSource("density") as mapboxgl.GeoJSONSource | undefined;
+    if (!src) return;
+    if (!densityUrl || !layers.density) {
+      src.setData(EMPTY as Feature);
+      return;
+    }
+    const cached = densityCache.current[densityUrl];
+    if (cached) {
+      src.setData(cached);
+      return;
+    }
+    let cancelled = false;
+    fetch(densityUrl)
+      .then((r) => r.json())
+      .then((fc: Feature) => {
+        if (cancelled) return;
+        densityCache.current[densityUrl] = fc;
+        src.setData(fc);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, densityUrl, layers.density]);
+
+  // Layer toggles: entities (markers), contacts, movements, relationships, density.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     const set = (id: string, on: boolean) => {
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
     };
+    set("density", layers.density);
     for (const id of ["contact-band", "contact-casing", "contact-core", "contact-hit"]) set(id, layers.contacts);
     for (const id of ["move-corridor", "move-dashed", "move-dotted", "move-head", "move-hit"]) set(id, layers.movements);
     for (const id of ["rel-line", "rel-hit"]) set(id, layers.relationships);

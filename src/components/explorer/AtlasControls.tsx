@@ -34,6 +34,7 @@ const LAYER_LABEL: Record<keyof LayerVisibility, string> = {
   contacts: "Contacts",
   movements: "Movements",
   relationships: "Relationships",
+  density: "Population density",
 };
 
 export function ControlPanel({
@@ -292,7 +293,7 @@ export function Timeline({
   );
 }
 
-export function Legend() {
+export function Legend({ densityYear }: { densityYear?: number | null }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="atlas-panel pointer-events-auto max-w-[260px] rounded-md border border-border bg-glass text-xs shadow-atlas-panel backdrop-blur-md">
@@ -306,6 +307,26 @@ export function Legend() {
       <p className="border-t border-border px-3 py-2 leading-snug text-muted-foreground">
         Movement paths are schematic representations of sourced historical interpretations, not exact routes.
       </p>
+      {densityYear != null && (
+        <div className="space-y-1.5 border-t border-border px-3 py-2">
+          <p className="flex items-center gap-2">
+            <span className="tl-density-dot inline-block h-2 w-2 rounded-full" />
+            Estimated population density · HYDE 3.2.1 · {densityYear} BCE snapshot
+          </p>
+          <p className="flex items-center gap-1.5 text-muted-foreground">
+            sparse
+            <span className="tl-density-dot inline-block h-1 w-1 rounded-full opacity-30" />
+            <span className="tl-density-dot inline-block h-1.5 w-1.5 rounded-full opacity-60" />
+            <span className="tl-density-dot inline-block h-2 w-2 rounded-full" />
+            dense
+          </p>
+          <p className="leading-snug text-muted-foreground">
+            Population density is a model-based reconstruction, not a census. It represents approximate
+            total human settlement density and is independent of the cultural and linguistic identities
+            shown on the map.
+          </p>
+        </div>
+      )}
       {open && (
         <div className="space-y-3 border-t border-border px-3 py-3">
           <ul className="space-y-1">
