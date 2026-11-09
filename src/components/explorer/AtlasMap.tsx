@@ -168,6 +168,7 @@ export default function AtlasMap({
   const hoverPopupRef = useRef<mapboxgl.Popup | null>(null);
   const assertionPopupRef = useRef<mapboxgl.Popup | null>(null);
   const selectedIdRef = useRef(selectedId);
+  const clickedAnchorRef = useRef<{ id: string; anchor: LngLat; offset: [number, number] } | null>(null);
   selectedIdRef.current = selectedId;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
@@ -442,6 +443,7 @@ export default function AtlasMap({
           popup.remove();
           assertionPopupRef.current?.remove();
           document.querySelectorAll(".tl-mark.is-hover").forEach((m) => m.classList.remove("is-hover"));
+          clickedAnchorRef.current = { id: entity.id, anchor: [lon, lat], offset };
           onSelectRef.current(entity.id);
         });
         const marker = new mapboxgl.Marker({ element: el, offset }).setLngLat([lon, lat]).addTo(map);
@@ -606,14 +608,15 @@ export default function AtlasMap({
     const map = mapRef.current;
     if (!map || !ready || !selectedId) return;
     const e = entities.find((x) => x.id === selectedId);
-    const anchor = e ? entityAnchor(e) : null;
+    const clicked = clickedAnchorRef.current?.id === selectedId ? clickedAnchorRef.current : null;
+    const anchor = clicked?.anchor ?? (e ? entityAnchor(e) : null);
     if (!anchor) return;
     map.easeTo({
       center: anchor,
       zoom: map.getZoom(),
       padding: { top: 0, left: 0, right: 0, bottom: 0 },
       retainPadding: false,
-      offset: [(leftInset - rightInset) / 2, (topInset - bottomInset - 24) / 2],
+      offset: [(leftInset - rightInset) / 2 - (clicked?.offset[0] ?? 0), (topInset - bottomInset - 24) / 2 - (clicked?.offset[1] ?? 0)],
       duration: 600,
     });
   }, [ready, selectedId, rightInset, leftInset, topInset, bottomInset, entities]);
