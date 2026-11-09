@@ -178,12 +178,14 @@ export async function fetchContacts(): Promise<ContactView[]> {
     qualification: r.qualification,
     notes: r.notes,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sources: (r.relationship_sources ?? []).filter((s: any) => s.sources).map((s: any) => ({
-      id: s.sources.id,
-      title: s.sources.title,
-      url: s.sources.url ?? null,
-      citation_detail: s.citation_detail,
-    })),
+    sources: (r.relationship_sources ?? [])
+      .filter((s: any) => s.sources)
+      .map((s: any) => ({
+        id: s.sources.id,
+        title: s.sources.title,
+        url: s.sources.url ?? null,
+        citation_detail: s.citation_detail,
+      })),
   }));
 }
 
@@ -227,6 +229,24 @@ export function relationshipLabel(
   return type.inverse_display_name ?? type.display_name;
 }
 
+/**
+ * Chronological ordering: earliest date first (BCE: bigger number = earlier).
+ * Undated assertions sort last, after every dated one.
+ */
+export function sortByChronology<
+  T extends { start_year_bce: number | null; end_year_bce: number | null },
+>(items: T[]): T[] {
+  const earliest = (i: T) => i.start_year_bce ?? i.end_year_bce;
+  return [...items].sort((a, b) => {
+    const ea = earliest(a);
+    const eb = earliest(b);
+    if (ea === null && eb === null) return 0;
+    if (ea === null) return 1;
+    if (eb === null) return -1;
+    return eb - ea;
+  });
+}
+
 export async function fetchRelationships(entityId: string): Promise<RelationshipView[]> {
   const { data, error } = await supabase
     .from("relationship_assertions")
@@ -240,28 +260,34 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
     .or(`subject_entity_id.eq.${entityId},object_entity_id.eq.${entityId}`);
   if (error) throw new Error(error.message);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).filter((r: any) => !CONTACT_FAMILY_SET.has(r.relationship_types?.relationship_family)).map((r: any) => {
-    const isSubject = r.subject_entity_id === entityId;
-    return {
-      id: r.id,
-      label: r.relationship_types ? relationshipLabel(r.relationship_types, isSubject) : "Related",
-      direction: isSubject ? "forward" : "inverse",
-      other: isSubject ? r.object : r.subject,
-      start_year_bce: r.start_year_bce,
-      end_year_bce: r.end_year_bce,
-      evidence_quality: r.evidence_quality,
-      provenance_confidence: r.provenance_confidence,
-      qualification: r.qualification,
-      notes: r.notes,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      sources: (r.relationship_sources ?? []).map((s: any) => ({
-        id: s.sources?.id,
-        title: s.sources?.title ?? "Untitled source",
-        url: s.sources?.url ?? null,
-        citation_detail: s.citation_detail,
-      })),
-    };
-  });
+  return sortByChronology(
+    (data ?? [])
+      .filter((r: any) => !CONTACT_FAMILY_SET.has(r.relationship_types?.relationship_family))
+      .map((r: any) => {
+        const isSubject = r.subject_entity_id === entityId;
+        return {
+          id: r.id,
+          label: r.relationship_types
+            ? relationshipLabel(r.relationship_types, isSubject)
+            : "Related",
+          direction: isSubject ? "forward" : "inverse",
+          other: isSubject ? r.object : r.subject,
+          start_year_bce: r.start_year_bce,
+          end_year_bce: r.end_year_bce,
+          evidence_quality: r.evidence_quality,
+          provenance_confidence: r.provenance_confidence,
+          qualification: r.qualification,
+          notes: r.notes,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          sources: (r.relationship_sources ?? []).map((s: any) => ({
+            id: s.sources?.id,
+            title: s.sources?.title ?? "Untitled source",
+            url: s.sources?.url ?? null,
+            citation_detail: s.citation_detail,
+          })),
+        };
+      }),
+  );
 }
 
 export const entitiesQuery = () =>
@@ -318,7 +344,10 @@ export function filterEntities(entities: Entity[], f: Filters): Entity[] {
       if (!hay.some((s) => s.includes(q))) return false;
     }
     if (f.types.length && !f.types.includes(e.entity_type)) return false;
-    if (f.evidence.length && (!e.entity_evidence_quality || !f.evidence.includes(e.entity_evidence_quality)))
+    if (
+      f.evidence.length &&
+      (!e.entity_evidence_quality || !f.evidence.includes(e.entity_evidence_quality))
+    )
       return false;
     if (
       f.confidence.length &&
@@ -368,11 +397,17 @@ export async function fetchEntitySources(entityId: string): Promise<EntitySource
     .eq("entity_id", entityId);
   if (error) throw new Error(error.message);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).filter((r: any) => r.sources).map((r: any) => ({ ...r.sources, citation_detail: r.citation_detail }));
+  return (data ?? [])
+    .filter((r: any) => r.sources)
+    .map((r: any) => ({ ...r.sources, citation_detail: r.citation_detail }));
 }
 
 export const entitySourcesQuery = (id: string) =>
-  queryOptions({ queryKey: ["entity-sources", id], queryFn: () => fetchEntitySources(id), staleTime: 60_000 });
+  queryOptions({
+    queryKey: ["entity-sources", id],
+    queryFn: () => fetchEntitySources(id),
+    staleTime: 60_000,
+  });
 
 export const TIMELINE_MIN_BCE = 3300;
 export const TIMELINE_MAX_BCE = 500;
@@ -410,15 +445,13 @@ function toPlace(p: any): MovementPlace | null {
 }
 
 export async function fetchMovements(): Promise<Movement[]> {
-  const { data, error } = await supabase
-    .from("movement_assertions")
-    .select(
-      `id, movement_key, entity_id, movement_type_id, start_year_bce, end_year_bce, evidence_quality, provenance_confidence, qualification, notes,
+  const { data, error } = await supabase.from("movement_assertions").select(
+    `id, movement_key, entity_id, movement_type_id, start_year_bce, end_year_bce, evidence_quality, provenance_confidence, qualification, notes,
        movement_types(display_name, default_visual_style),
        origin:places!movement_assertions_origin_place_id_fkey(id, canonical_name, map_lat, map_lon),
        destination:places!movement_assertions_destination_place_id_fkey(id, canonical_name, map_lat, map_lon),
        movement_sources(citation_detail, sources(id, title, url))`,
-    );
+  );
   if (error) throw new Error(error.message);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (data ?? []).map((r: any) => ({
@@ -437,12 +470,14 @@ export async function fetchMovements(): Promise<Movement[]> {
     qualification: r.qualification,
     notes: r.notes,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sources: (r.movement_sources ?? []).filter((s: any) => s.sources).map((s: any) => ({
-      id: s.sources.id,
-      title: s.sources.title,
-      url: s.sources.url ?? null,
-      citation_detail: s.citation_detail,
-    })),
+    sources: (r.movement_sources ?? [])
+      .filter((s: any) => s.sources)
+      .map((s: any) => ({
+        id: s.sources.id,
+        title: s.sources.title,
+        url: s.sources.url ?? null,
+        citation_detail: s.citation_detail,
+      })),
   }));
 }
 
@@ -468,5 +503,8 @@ export function overlapsWindow(
 export function entityAnchor(e: Entity): [number, number] | null {
   const pts = e.places.filter((p) => p.lat !== null && p.lon !== null);
   if (!pts.length) return null;
-  return [pts.reduce((a, p) => a + p.lon!, 0) / pts.length, pts.reduce((a, p) => a + p.lat!, 0) / pts.length];
+  return [
+    pts.reduce((a, p) => a + p.lon!, 0) / pts.length,
+    pts.reduce((a, p) => a + p.lat!, 0) / pts.length,
+  ];
 }
