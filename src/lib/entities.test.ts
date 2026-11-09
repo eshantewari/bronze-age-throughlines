@@ -25,7 +25,15 @@ const linearA = base({
   end_year_bce: 1450,
   entity_evidence_quality: "yellow",
   provenance_confidence: "low",
-  names: [{ id: 1, name: "Minoan language", name_type: "contested_label", is_preferred: false, notes: null }],
+  names: [
+    {
+      id: 1,
+      name: "Minoan language",
+      name_type: "contested_label",
+      is_preferred: false,
+      notes: null,
+    },
+  ],
 });
 const sea = base({
   id: "U001",
@@ -49,28 +57,39 @@ const all = [linearA, sea, yamnaya];
 
 describe("filterEntities", () => {
   it("search matches aliases", () => {
-    expect(filterEntities(all, { ...EMPTY_FILTERS, search: "minoan" }).map((e) => e.id)).toEqual(["L015"]);
+    expect(filterEntities(all, { ...EMPTY_FILTERS, search: "minoan" }).map((e) => e.id)).toEqual([
+      "L015",
+    ]);
   });
   it("filters by entity type", () => {
-    expect(filterEntities(all, { ...EMPTY_FILTERS, types: ["umbrella_term"] }).map((e) => e.id)).toEqual(["U001"]);
+    expect(
+      filterEntities(all, { ...EMPTY_FILTERS, types: ["umbrella_term"] }).map((e) => e.id),
+    ).toEqual(["U001"]);
   });
   it("filters by evidence and confidence independently", () => {
-    expect(filterEntities(all, { ...EMPTY_FILTERS, evidence: ["green"] }).map((e) => e.id)).toEqual(["A001"]);
-    expect(filterEntities(all, { ...EMPTY_FILTERS, confidence: ["low"] }).map((e) => e.id)).toEqual(["L015", "U001"]);
+    expect(filterEntities(all, { ...EMPTY_FILTERS, evidence: ["green"] }).map((e) => e.id)).toEqual(
+      ["A001"],
+    );
+    expect(filterEntities(all, { ...EMPTY_FILTERS, confidence: ["low"] }).map((e) => e.id)).toEqual(
+      ["L015", "U001"],
+    );
   });
   it("filters by core/boundary scope", () => {
     const scoped = [
       base({ id: "A001", scope_status: "core" }),
       base({ id: "P101", scope_status: "boundary" }),
     ];
-    expect(filterEntities(scoped, { ...EMPTY_FILTERS, scope: ["boundary"] }).map((e) => e.id)).toEqual(["P101"]);
-    expect(filterEntities(scoped, { ...EMPTY_FILTERS, scope: ["core"] }).map((e) => e.id)).toEqual(["A001"]);
+    expect(
+      filterEntities(scoped, { ...EMPTY_FILTERS, scope: ["boundary"] }).map((e) => e.id),
+    ).toEqual(["P101"]);
+    expect(filterEntities(scoped, { ...EMPTY_FILTERS, scope: ["core"] }).map((e) => e.id)).toEqual([
+      "A001",
+    ]);
   });
   it("BCE range keeps overlapping entities", () => {
-    expect(filterEntities(all, { ...EMPTY_FILTERS, fromBce: 1500, toBce: 1200 }).map((e) => e.id)).toEqual([
-      "L015",
-      "U001",
-    ]);
+    expect(
+      filterEntities(all, { ...EMPTY_FILTERS, fromBce: 1500, toBce: 1200 }).map((e) => e.id),
+    ).toEqual(["L015", "U001"]);
   });
 });
 
@@ -106,20 +125,35 @@ describe("movement timeline window", () => {
 });
 
 describe("sortByChronology", () => {
-  const rel = (id: string, start: number | null, end: number | null) => ({ id, start_year_bce: start, end_year_bce: end });
+  const rel = (id: string, start: number | null, end: number | null) => ({
+    id,
+    start_year_bce: start,
+    end_year_bce: end,
+  });
   const sea = rel("U001", 1300, 1100);
   const yamnaya = rel("A001", 3300, 2600);
   const amorite = rel("A004", 2200, 1900);
   const undated = rel("L015", null, null);
 
   it("lists the earliest relationship first", () => {
-    expect(sortByChronology([sea, yamnaya, amorite]).map((r) => r.id)).toEqual(["A001", "A004", "U001"]);
+    expect(sortByChronology([sea, yamnaya, amorite]).map((r) => r.id)).toEqual([
+      "A001",
+      "A004",
+      "U001",
+    ]);
   });
   it("puts undated relationships last", () => {
-    expect(sortByChronology([undated, sea, yamnaya]).map((r) => r.id)).toEqual(["A001", "U001", "L015"]);
+    expect(sortByChronology([undated, sea, yamnaya]).map((r) => r.id)).toEqual([
+      "A001",
+      "U001",
+      "L015",
+    ]);
   });
   it("orders by end year when the start year is missing", () => {
-    expect(sortByChronology([sea, rel("P101", null, 800)]).map((r) => r.id)).toEqual(["U001", "P101"]);
+    expect(sortByChronology([sea, rel("P101", null, 800)]).map((r) => r.id)).toEqual([
+      "U001",
+      "P101",
+    ]);
   });
   it("does not mutate the input", () => {
     const input = [sea, yamnaya];
