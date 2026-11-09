@@ -37,6 +37,7 @@ const LAYER_LABEL: Record<keyof LayerVisibility, string> = {
 };
 
 export function ControlPanel({
+  selectedId,
   filters,
   onChange,
   count,
@@ -45,6 +46,7 @@ export function ControlPanel({
   layers,
   onLayersChange,
 }: {
+  selectedId?: string;
   filters: Filters;
   onChange: (f: Filters) => void;
   count: number;
@@ -58,6 +60,9 @@ export function ControlPanel({
   useEffect(() => {
     if (window.innerWidth < 768) setOpen(false);
   }, []);
+  useEffect(() => {
+    if (selectedId && window.innerWidth < 768) setOpen(false);
+  }, [selectedId]);
   return (
     <div className="atlas-panel pointer-events-auto max-h-[calc(100dvh-150px)] w-[calc(100vw-2rem)] max-w-[300px] overflow-y-auto rounded-md border border-border bg-glass shadow-atlas-panel backdrop-blur-md">
       <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
