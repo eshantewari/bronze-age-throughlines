@@ -78,7 +78,7 @@ function arrowHead(map: mapboxgl.Map, pts: LngLat[], size: number): LngLat[] {
   // Movement strokes use pixels, so heads must use pixels too, not degrees.
   const length = Math.min(size, Math.hypot(t.x - a.x, t.y - a.y) * 0.2);
   const ang = Math.atan2(t.y - p.y, t.x - p.x);
-  const back = [t.x - Math.cos(ang) * length, t.y - Math.sin(ang) * length];
+  const back: [number, number] = [t.x - Math.cos(ang) * length, t.y - Math.sin(ang) * length];
   const width = length * 0.55;
   const left = map.unproject([back[0] + Math.cos(ang + Math.PI / 2) * width, back[1] + Math.sin(ang + Math.PI / 2) * width]);
   const right = map.unproject([back[0] + Math.cos(ang - Math.PI / 2) * width, back[1] + Math.sin(ang - Math.PI / 2) * width]);
