@@ -40,9 +40,20 @@ function AboutPage() {
         <div className="space-y-5 px-6 py-6 text-[15px] leading-relaxed sm:px-10 sm:py-8">
           <p>
             THROUGHlines is a visual atlas of movement, interaction, and historical change across the
-            Bronze Age. It brings together societies, historical populations, languages, archaeological
-            cultures, contact, and movement on one map so users can see how different parts of the
-            ancient world overlapped and changed through time.
+            Bronze Age. The Bronze Age lasted from 3300 BCE to about 1200 BCE, with some Bronze Age
+            cultures lasting until 500 BCE. It brings together societies, historical populations,
+            languages, archaeological cultures, contact, and movement on one map so users can see how
+            different parts of the ancient world overlapped and changed through time.
+          </p>
+          <p>
+            We got inspired to better understand Bronze Age history after watching the Odyssey and
+            listening to a rendition of the Mahabharata this summer. Both epics are dated to the Bronze
+            Age, and tell the story of a war that ended the world as the people of the time knew it —
+            likely timed around the Bronze Age collapse at the turn of the first millennium BCE. There
+            are so many parallels between the tales, which got us thinking: where did the stories come
+            from? What did the world look like at the time? How did different cultures come into
+            existence and interact with one another? The world was far more interconnected during this
+            time than we often think it was.
           </p>
           <p>
             We built it as an amateur project, not as professional scholars, out of a shared interest
