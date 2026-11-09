@@ -282,7 +282,8 @@ export async function fetchRelationships(entityId: string): Promise<Relationship
         citation_detail: s.citation_detail,
       })),
     };
-  });
+      }),
+  );
 }
 
 export const entitiesQuery = () =>
