@@ -36,5 +36,5 @@ use the editor.
 - Movements render only from movement_assertions (schematic curves between place anchors, filtered by timeline overlap); relationship lines are drawn only for the selected entity.
 
 - Mapbox paint colors resolve semantic OKLCH tokens from src/styles.css to RGB in the browser, keeping the basemap and overlays in the shared theme.
-- Scope time-window surface tokens through `.atlas-timeline`, independently of global UI and basemap tokens, so panel theme changes do not recolor other surfaces.
+- Scope floating atlas control, timeline and legend surface tokens through `.atlas-panel`, independently of global UI and basemap tokens, so panel theme changes do not recolor the map or entity pages.
 - EntityDetail explicitly enables citation rendering on shareable pages; atlas surfaces omit it so sources remain available without map clutter.
