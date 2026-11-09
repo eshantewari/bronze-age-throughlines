@@ -90,35 +90,35 @@
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
 }
 
-:root, .dark {
+:root {
   --radius: 0.375rem;
-  --background: oklch(0.269 0.012 125);
-  --foreground: oklch(0.878 0.029 85);
-  --card: oklch(0.295 0.012 95);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.27 0.012 250);
+  --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.295 0.012 95);
+  --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.668 0.093 79);
-  --primary-foreground: oklch(0.22 0.015 80);
-  --secondary: oklch(0.338 0.014 100);
+  --primary: oklch(0.49 0.115 175);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.965 0.004 250);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.324 0.012 110);
-  --muted-foreground: oklch(0.732 0.028 85);
-  --accent: oklch(0.368 0.035 78);
-  --accent-foreground: oklch(0.895 0.042 85);
-  --destructive: oklch(0.7 0.118 35);
+  --muted: oklch(0.955 0.004 250);
+  --muted-foreground: oklch(0.49 0.015 250);
+  --accent: oklch(0.94 0.024 175);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.53 0.18 28);
   --destructive-foreground: var(--background);
-  --border: oklch(0.427 0.026 85);
-  --input: oklch(0.474 0.026 85);
+  --border: oklch(0.88 0.008 250);
+  --input: oklch(0.81 0.012 250);
   --ring: var(--primary);
-  --evidence-green: oklch(0.74 0.071 161);
-  --evidence-green-soft: oklch(0.337 0.03 161);
-  --evidence-yellow: oklch(0.79 0.107 85);
-  --evidence-yellow-soft: oklch(0.36 0.043 85);
-  --evidence-red: oklch(0.737 0.11 37);
-  --evidence-red-soft: oklch(0.347 0.046 37);
-  --umbrella: oklch(0.773 0.059 79);
-  --umbrella-soft: oklch(0.345 0.031 79);
+  --evidence-green: oklch(0.46 0.12 155);
+  --evidence-green-soft: oklch(0.955 0.033 155);
+  --evidence-yellow: oklch(0.49 0.105 75);
+  --evidence-yellow-soft: oklch(0.965 0.049 90);
+  --evidence-red: oklch(0.51 0.16 28);
+  --evidence-red-soft: oklch(0.955 0.03 28);
+  --umbrella: oklch(0.5 0.13 305);
+  --umbrella-soft: oklch(0.96 0.025 305);
   --chart-1: var(--type-society);
   --chart-2: var(--type-culture);
   --chart-3: var(--type-language);
@@ -132,12 +132,12 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-  --type-society: oklch(0.556 0.081 77);
-  --type-population: oklch(0.537 0.092 41);
-  --type-culture: oklch(0.527 0.043 165);
-  --type-language: oklch(0.485 0.04 248);
-  --type-umbrella: oklch(0.773 0.059 79);
-  --glass: oklch(0.279 0.012 110 / 0.96);
+  --type-society: oklch(0.52 0.16 250);
+  --type-population: oklch(0.6 0.17 40);
+  --type-culture: oklch(0.51 0.12 165);
+  --type-language: oklch(0.53 0.15 300);
+  --type-umbrella: oklch(0.57 0.12 85);
+  --glass: oklch(1 0 0 / 0.97);
   --map-land: oklch(0.755 0.032 85);
   --map-water: oklch(0.344 0.028 230);
   --map-earth: oklch(0.62 0.032 110);
@@ -151,9 +151,24 @@
   --map-movement-debated: oklch(0.527 0.043 165);
   --map-movement-weak: oklch(0.537 0.092 41);
   --map-movement-none: oklch(0.48 0.025 90);
-  --shadow-panel: 0 10px 40px -16px oklch(0.15 0.01 95 / 0.55);
-  --shadow-drawer: 0 0 60px -20px oklch(0.15 0.01 95 / 0.65);
+  --shadow-panel: 0 10px 40px -16px oklch(0.15 0.01 95 / 0.28);
+  --shadow-drawer: 0 0 60px -20px oklch(0.15 0.01 95 / 0.3);
   --shadow-map-label: 0 4px 16px -6px oklch(0.15 0.01 95 / 0.5);
+}
+
+/* Preserve the archaeological brown palette only in the time window. */
+.atlas-timeline {
+  --background: oklch(0.269 0.012 125);
+  --foreground: oklch(0.878 0.029 85);
+  --primary: oklch(0.668 0.093 79);
+  --primary-foreground: oklch(0.22 0.015 80);
+  --muted-foreground: oklch(0.732 0.028 85);
+  --accent: oklch(0.368 0.035 78);
+  --accent-foreground: oklch(0.895 0.042 85);
+  --border: oklch(0.427 0.026 85);
+  --ring: var(--primary);
+  --glass: oklch(0.279 0.012 110 / 0.96);
+  color: var(--foreground);
 }
 
 @layer base {
@@ -307,7 +322,7 @@
 .tl-popup .mapboxgl-popup-close-button:hover { background: var(--accent); color: var(--foreground); }
 .mapboxgl-ctrl-group button + button { border-top-color: var(--border) !important; }
 .mapboxgl-ctrl-group button:hover { background-color: var(--accent) !important; }
-.mapboxgl-ctrl-group .mapboxgl-ctrl-icon { filter: invert(0.8) sepia(0.2); }
+.mapboxgl-ctrl-group .mapboxgl-ctrl-icon { filter: none; }
 .mapboxgl-ctrl-attrib { background: var(--glass) !important; color: var(--muted-foreground) !important; }
 .mapboxgl-ctrl-attrib a { color: var(--muted-foreground) !important; }
 body { letter-spacing: 0; }
