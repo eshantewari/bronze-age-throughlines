@@ -38,5 +38,5 @@ use the editor.
 - Mapbox paint colors resolve semantic OKLCH tokens from src/styles.css to RGB in the browser, keeping the basemap and overlays in the shared theme.
 - Scope floating atlas control, timeline and legend surface tokens through `.atlas-panel`, independently of global UI and basemap tokens, so panel theme changes do not recolor the map or entity pages.
 - EntityDetail explicitly enables citation rendering on shareable pages; atlas surfaces omit it so sources remain available without map clutter.
-- Fit selected map entities using measured control and drawer insets, and dismiss marker previews on selection, so mobile overlays cannot hide the selected anchor.
+- Pan selected map entities at the current zoom using measured control and drawer insets, and dismiss marker previews on selection, so overlays cannot hide the selected anchor or reset the user's scale.
 - Size movement arrowheads in projected screen pixels and refresh on zoom/resize, so they stay proportional to pixel-based corridor strokes.
