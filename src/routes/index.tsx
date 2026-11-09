@@ -9,9 +9,11 @@ import {
   TIMELINE_MAX_BCE,
   TIMELINE_MIN_BCE,
   contactsQuery,
+  densitySnapshotsQuery,
   entitiesQuery,
   filterEntities,
   movementsQuery,
+  nearestDensitySnapshot,
   overlapsWindow,
   relationshipsQuery,
   type EntityType,
@@ -120,6 +122,12 @@ function Atlas() {
     [selectedId, relData, inWindow],
   );
   const [layers, setLayers] = useState<LayerVisibility>(DEFAULT_LAYERS);
+  const { data: densitySnaps } = useQuery(densitySnapshotsQuery());
+  // The density backdrop always shows the single nearest real snapshot year.
+  const densitySnap = useMemo(
+    () => nearestDensitySnapshot(densitySnaps ?? [], filters.fromBce, filters.toBce),
+    [densitySnaps, filters.fromBce, filters.toBce],
+  );
   const movements = useMemo(
     () => (movementData ?? []).filter((m) => overlapsWindow(m.start_year_bce, m.end_year_bce, filters.fromBce, filters.toBce)),
     [movementData, filters.fromBce, filters.toBce],
@@ -155,6 +163,7 @@ function Atlas() {
             relationships={relationships}
             contacts={contacts}
             layers={layers}
+            densityUrl={layers.density ? (densitySnap?.asset_url ?? null) : null}
           />
         </Suspense>
       </ClientOnly>
@@ -195,7 +204,7 @@ function Atlas() {
           />
         </div>
         <div className="order-1 sm:order-2">
-          <Legend />
+          <Legend densityYear={layers.density ? (densitySnap?.year_bce ?? null) : null} />
         </div>
       </div>
 
