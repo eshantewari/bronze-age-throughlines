@@ -270,7 +270,7 @@ export default function AtlasMap({
         paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 },
       });
 
-      const pop = new mapboxgl.Popup({ closeButton: true, closeOnClick: true, offset: 8, className: "tl-popup", maxWidth: "300px" });
+      const pop = new mapboxgl.Popup({ closeButton: true, closeOnClick: true, offset: 8, className: "tl-popup", maxWidth: "340px" });
       // Each citation gets its own line: authors (year), linked title, then any
       // row-level detail — so multi-source assertions read as a reference list.
       const srcHtml = (list: SourceRef[]) => {
