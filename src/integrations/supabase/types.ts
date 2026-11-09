@@ -413,6 +413,39 @@ export type Database = {
           },
         ]
       }
+      population_density_snapshots: {
+        Row: {
+          asset_url: string | null
+          created_at: string
+          id: number
+          notes: string | null
+          source_dataset: string
+          source_scenario: string
+          spatial_resolution: string
+          year_bce: number
+        }
+        Insert: {
+          asset_url?: string | null
+          created_at?: string
+          id?: number
+          notes?: string | null
+          source_dataset?: string
+          source_scenario?: string
+          spatial_resolution?: string
+          year_bce: number
+        }
+        Update: {
+          asset_url?: string | null
+          created_at?: string
+          id?: number
+          notes?: string | null
+          source_dataset?: string
+          source_scenario?: string
+          spatial_resolution?: string
+          year_bce?: number
+        }
+        Relationships: []
+      }
       relationship_assertions: {
         Row: {
           created_at: string
