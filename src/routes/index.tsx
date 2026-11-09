@@ -87,7 +87,20 @@ function Atlas() {
   const { data: movementData } = useQuery(movementsQuery());
   const { data: contactData } = useQuery(contactsQuery());
   const { data: relData } = useQuery({ ...relationshipsQuery(selectedId ?? ""), enabled: !!selectedId });
-  const relationships = useMemo(() => (selectedId ? (relData ?? []) : []), [selectedId, relData]);
+  // Entities active in the current time window (ignoring search/kind/scope/evidence filters).
+  const inWindow = useMemo(
+    () =>
+      new Set(
+        filterEntities(entities, { ...EMPTY_FILTERS, fromBce: filters.fromBce, toBce: filters.toBce }).map((e) => e.id),
+      ),
+    [entities, filters.fromBce, filters.toBce],
+  );
+  // Relationship lines only when both ends exist in the current time window.
+  const relationships = useMemo(
+    () =>
+      selectedId && inWindow.has(selectedId) ? (relData ?? []).filter((r) => inWindow.has(r.other.id)) : [],
+    [selectedId, relData, inWindow],
+  );
   const [layers, setLayers] = useState<LayerVisibility>(DEFAULT_LAYERS);
   const movements = useMemo(
     () => (movementData ?? []).filter((m) => overlapsWindow(m.start_year_bce, m.end_year_bce, filters.fromBce, filters.toBce)),
@@ -97,13 +110,14 @@ function Atlas() {
     () => (contactData ?? []).filter((c) => overlapsWindow(c.start_year_bce, c.end_year_bce, filters.fromBce, filters.toBce)),
     [contactData, filters.fromBce, filters.toBce],
   );
-  // Keep the selected entity and its directly related entities on the map even if filters would hide them.
+  // Keep the selected entity and its directly related entities on the map even if search/kind
+  // filters would hide them — but never outside the time window.
   const mapped = useMemo(() => {
     const extra = [selected, ...relationships.map((r) => entities.find((e) => e.id === r.other.id))].filter(
-      (e): e is NonNullable<typeof e> => !!e && !visible.includes(e),
+      (e): e is NonNullable<typeof e> => !!e && inWindow.has(e.id) && !visible.includes(e),
     );
     return extra.length ? [...visible, ...new Set(extra)] : visible;
-  }, [visible, selected, relationships, entities]);
+  }, [visible, selected, relationships, entities, inWindow]);
   const select = (id?: string) => navigate({ search: { entity: id }, replace: true });
 
   return (
