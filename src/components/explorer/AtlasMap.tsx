@@ -627,7 +627,8 @@ export default function AtlasMap({
       offset: [(leftInset - rightInset) / 2 - (clicked?.offset[0] ?? 0), (topInset - bottomInset - 24) / 2 - (clicked?.offset[1] ?? 0)],
       duration: 600,
     });
-  }, [ready, selectedId, rightInset, leftInset, topInset, bottomInset, entities]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- insets/entities intentionally excluded: only re-pan on a new selection
+  }, [ready, selectedId]);
 
   return (
     <div className="absolute inset-0">
