@@ -302,6 +302,7 @@
 .mapboxgl-ctrl-group { background: var(--glass) !important; border: 1px solid var(--border); box-shadow: none !important; }
 
 .tl-popup .mapboxgl-popup-content { color: var(--foreground); padding: 12px 28px 12px 14px; }
+.tl-popup { z-index: 30; }
 .tl-popup .mapboxgl-popup-close-button { color: var(--muted-foreground); width: 26px; height: 26px; font-size: 18px; }
 .tl-popup .mapboxgl-popup-close-button:hover { background: var(--accent); color: var(--foreground); }
 .mapboxgl-ctrl-group button + button { border-top-color: var(--border) !important; }

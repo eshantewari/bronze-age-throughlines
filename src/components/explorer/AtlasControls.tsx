@@ -59,7 +59,7 @@ export function ControlPanel({
     if (window.innerWidth < 768) setOpen(false);
   }, []);
   return (
-    <div className="pointer-events-auto w-[calc(100vw-2rem)] max-w-[300px] rounded-md border border-border bg-glass shadow-atlas-panel backdrop-blur-md">
+    <div className="pointer-events-auto max-h-[calc(100dvh-150px)] w-[calc(100vw-2rem)] max-w-[300px] overflow-y-auto rounded-md border border-border bg-glass shadow-atlas-panel backdrop-blur-md">
       <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
         <div>
           <p className="font-serif text-xl leading-none tracking-tight">
@@ -275,7 +275,7 @@ export function Timeline({
           {[TIMELINE_MIN_BCE, ...TICKS, TIMELINE_MAX_BCE].map((t, i, a) => (
             <span
               key={t}
-              className={cn("absolute", i === 0 ? "" : i === a.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+              className={cn("absolute", i === 1 && "hidden sm:inline", i === 0 ? "" : i === a.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
               style={{ left: pos(t) }}
             >
               {t}
