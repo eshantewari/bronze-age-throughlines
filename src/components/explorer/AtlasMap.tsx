@@ -218,7 +218,8 @@ export default function AtlasMap({
       });
       const densityPopup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, className: "tl-popup", offset: 10 });
       map.on("mousemove", "density", (e) => {
-        const p = e.features?.[0]?.properties as { population_density?: number; year_bce?: number } | undefined;
+        const f = e.features?.[0] as unknown as { properties?: Record<string, unknown> } | undefined;
+        const p = f?.properties as { population_density?: number; year_bce?: number } | undefined;
         if (!p) return;
         densityPopup
           .setLngLat(e.lngLat)
