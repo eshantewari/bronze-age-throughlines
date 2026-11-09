@@ -38,6 +38,8 @@ export const Route = createFileRoute("/")({
           "Explore Bronze Age societies, populations, archaeological cultures, languages and umbrella terms across a map and timeline.",
       },
       { property: "og:title", content: "THROUGHlines — A Bronze Age atlas" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         property: "og:description",
         content: "An evidence-aware map of the Bronze Age that keeps peoples, cultures and languages distinct.",
@@ -172,7 +174,7 @@ function Atlas() {
       {selectedId && (
         <aside
           aria-label="Entity details"
-          className="absolute z-20 overflow-y-auto border-border bg-background/95 shadow-[0_0_60px_-20px_oklch(0.2_0.02_60/0.45)] backdrop-blur-md max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[62dvh] max-md:rounded-t-lg max-md:border-t md:bottom-0 md:right-0 md:top-0 md:w-[440px] md:border-l animate-in fade-in slide-in-from-right-4 duration-300"
+          className="absolute z-20 overflow-y-auto border-border bg-background/95 shadow-atlas-drawer backdrop-blur-md max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[62dvh] max-md:rounded-t-lg max-md:border-t md:bottom-0 md:right-0 md:top-0 md:w-[440px] md:border-l animate-in fade-in slide-in-from-right-4 duration-300"
         >
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/90 px-6 py-3 backdrop-blur">
             {selected ? (
@@ -186,14 +188,16 @@ function Atlas() {
             ) : (
               <span />
             )}
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               type="button"
               aria-label="Close details"
               onClick={() => select(undefined)}
-              className="rounded-sm p-1 text-muted-foreground hover:text-foreground"
+              className="h-6 w-6 rounded-sm p-1 text-muted-foreground hover:text-foreground"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
           <div className="px-6 py-6">
             {selected ? (

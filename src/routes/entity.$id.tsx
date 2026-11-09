@@ -19,6 +19,8 @@ export const Route = createFileRoute("/entity/$id")({
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
+        { property: "og:type", content: "article" },
+        { name: "twitter:card", content: "summary_large_image" },
       ],
     };
   },
@@ -62,5 +64,5 @@ function EntityError({ error, reset }: ErrorComponentProps) {
 function EntityPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(entityQuery(id));
-  return <Shell>{data && <EntityDetail entity={data} />}</Shell>;
+  return <Shell>{data && <EntityDetail entity={data} showSources />}</Shell>;
 }

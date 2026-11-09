@@ -34,3 +34,6 @@ use the editor.
 - The homepage is a map-first atlas (Mapbox GL, loaded client-only via lazy import); places.map_lat/map_lon are visualization anchors only, never borders.
 - Relationships are shown only from relationship_assertions; never derive them from other fields.
 - Movements render only from movement_assertions (schematic curves between place anchors, filtered by timeline overlap); relationship lines are drawn only for the selected entity.
+
+- Mapbox paint colors resolve semantic OKLCH tokens from src/styles.css to RGB in the browser, keeping the basemap and overlays in the shared theme.
+- EntityDetail explicitly enables citation rendering on shareable pages; atlas surfaces omit it so sources remain available without map clutter.

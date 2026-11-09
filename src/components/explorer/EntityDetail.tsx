@@ -23,7 +23,7 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-export function EntityDetail({ entity }: { entity: Entity }) {
+export function EntityDetail({ entity, showSources = false }: { entity: Entity; showSources?: boolean }) {
   const umbrella = entity.entity_type === "umbrella_term";
   return (
     <article className="space-y-6">
@@ -82,18 +82,18 @@ export function EntityDetail({ entity }: { entity: Entity }) {
       </Section>
 
       <Section title="Relationships">
-        <RelationshipList entityId={entity.id} />
+        <RelationshipList entityId={entity.id} showSources={showSources} />
       </Section>
 
       <Section title="Contacts">
-        <ContactList entityId={entity.id} />
+        <ContactList entityId={entity.id} showSources={showSources} />
       </Section>
 
       <Section title="Movements">
-        <MovementList entityId={entity.id} />
+        <MovementList entityId={entity.id} showSources={showSources} />
       </Section>
 
-      <SourceList entityId={entity.id} />
+      {showSources && <SourceList entityId={entity.id} />}
     </article>
   );
 }

@@ -8,6 +8,7 @@ import {
   entitySourcesQuery,
   movementsQuery,
   contactsQuery,
+  type SourceRef,
   type EntityName,
   type PlaceLink,
 } from "@/lib/entities";
@@ -92,7 +93,27 @@ export function SourceList({ entityId }: { entityId: string }) {
   );
 }
 
-export function RelationshipList({ entityId }: { entityId: string }) {
+function AssertionSources({ sources }: { sources: SourceRef[] }) {
+  if (!sources.length) return null;
+  return (
+    <div className="mt-3 border-t border-border pt-2">
+      <p className="text-xs font-medium text-primary">Sources ({sources.length})</p>
+      <ol className="mt-1 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-muted-foreground">
+        {sources.map((s) => (
+          <li key={s.id}>
+            {s.authors && <span>{s.authors}{s.publication_year ? ` (${s.publication_year})` : ""} — </span>}
+            {!s.authors && s.publication_year && <span>({s.publication_year}) — </span>}
+            {s.url ? <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">{s.title}</a> : s.title}
+            {s.citation_detail && <span> · {s.citation_detail}</span>}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
+    </div>
+  );
+}
+
+export function RelationshipList({ entityId, showSources = false }: { entityId: string; showSources?: boolean }) {
   const { data, isPending, error } = useQuery(relationshipsQuery(entityId));
   if (isPending) return <p className="text-sm text-muted-foreground">Loading relationships…</p>;
   if (error) return <p className="text-sm text-destructive">Relationships could not be loaded.</p>;
@@ -125,32 +146,14 @@ export function RelationshipList({ entityId }: { entityId: string }) {
           </div>
           {r.qualification && <p className="mt-2 text-sm">{r.qualification}</p>}
           {r.notes && <p className="mt-1 text-sm text-muted-foreground">{r.notes}</p>}
-          {r.sources.length > 0 && (
-            <ul className="mt-2 text-xs text-muted-foreground">
-              {r.sources.map((s) => (
-                <li key={s.id}>
-                  {s.url ? (
-                    <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
-                      {s.title}
-                    </a>
-                  ) : (
-                    s.title
-                  )}
-                  {s.citation_detail && `, ${s.citation_detail}`}
-                </li>
-              ))}
-            </ul>
-          )}
-          {r.sources.length > 0 && (
-            <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
-          )}
+          {showSources && <AssertionSources sources={r.sources} />}
         </li>
       ))}
     </ul>
   );
 }
 
-export function ContactList({ entityId }: { entityId: string }) {
+export function ContactList({ entityId, showSources = false }: { entityId: string; showSources?: boolean }) {
   const { data, isPending } = useQuery(contactsQuery());
   if (isPending) return <p className="text-sm text-muted-foreground">Loading contacts…</p>;
   const items = (data ?? []).filter((c) => c.a.id === entityId || c.b.id === entityId);
@@ -180,25 +183,7 @@ export function ContactList({ entityId }: { entityId: string }) {
               </div>
               {c.qualification && <p className="mt-2 text-sm">{c.qualification}</p>}
               {c.notes && <p className="mt-1 text-sm text-muted-foreground">{c.notes}</p>}
-              {c.sources.length > 0 && (
-                <ul className="mt-2 text-xs text-muted-foreground">
-                  {c.sources.map((s) => (
-                    <li key={s.id}>
-                      {s.url ? (
-                        <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
-                          {s.title}
-                        </a>
-                      ) : (
-                        s.title
-                      )}
-                      {s.citation_detail && `, ${s.citation_detail}`}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {c.sources.length > 0 && (
-                <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
-              )}
+              {showSources && <AssertionSources sources={c.sources} />}
             </li>
           );
         })}
@@ -207,7 +192,7 @@ export function ContactList({ entityId }: { entityId: string }) {
   );
 }
 
-export function MovementList({ entityId }: { entityId: string }) {
+export function MovementList({ entityId, showSources = false }: { entityId: string; showSources?: boolean }) {
   const { data, isPending } = useQuery(movementsQuery());
   if (isPending) return <p className="text-sm text-muted-foreground">Loading movements…</p>;
   const items = (data ?? []).filter((m) => m.entity_id === entityId);
@@ -226,25 +211,7 @@ export function MovementList({ entityId }: { entityId: string }) {
             <span className="text-xs text-muted-foreground">{formatBce(m.start_year_bce, m.end_year_bce)}</span>
           </div>
           {m.qualification && <p className="mt-2 text-sm">{m.qualification}</p>}
-          {m.sources.length > 0 && (
-            <ul className="mt-2 text-xs text-muted-foreground">
-              {m.sources.map((s) => (
-                <li key={s.id}>
-                  {s.url ? (
-                    <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
-                      {s.title}
-                    </a>
-                  ) : (
-                    s.title
-                  )}
-                  {s.citation_detail && `, ${s.citation_detail}`}
-                </li>
-              ))}
-            </ul>
-          )}
-          {m.sources.length > 0 && (
-            <p className="mt-2 text-[11px] italic text-muted-foreground">{SOURCE_ANCHOR_NOTE}</p>
-          )}
+          {showSources && <AssertionSources sources={m.sources} />}
         </li>
       ))}
     </ul>
