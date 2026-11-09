@@ -6,3 +6,5 @@
 - [x] Verify the mixed theme on desktop, mobile and a shareable page.
 - [x] Dismiss marker popups on selection and keep selected markers clear of mobile panels.
 - [x] Verify mobile selection, switching entities and closing details.
+- [x] Load late-horizon Italy seed (37_italy_500bce_extension.sql), mapping society_population_association to society_includes_population.
+- [x] Verify Italy refresh acceptance checks: timeline visibility at 1000/750/500 BCE, search aliases, relationships and contacts.
