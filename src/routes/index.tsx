@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate, useRouter, ClientOnly, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Info, X } from "lucide-react";
+import { Info, X, List, Map, RotateCcw } from "lucide-react";
 import {
   DEFAULT_LAYERS,
   EMPTY_FILTERS,
@@ -28,6 +28,7 @@ import { activeAtlasSelection } from "@/lib/atlas-selection";
 import { AtlasFallback } from "@/components/explorer/AtlasFallback";
 
 const AtlasMap = lazy(() => import("@/components/explorer/AtlasMap"));
+const SvgAtlasMap = lazy(() => import("@/components/explorer/SvgAtlasMap"));
 
 export const Route = createFileRoute("/")({
   validateSearch: (s: Record<string, unknown>): { entity?: string | undefined } => ({
@@ -72,6 +73,7 @@ function MapFallback() {
 
 function Atlas() {
   const [mapUnavailable, setMapUnavailable] = useState(false);
+  const [fallbackList, setFallbackList] = useState(false);
   const { data: entities } = useSuspenseQuery(entitiesQuery());
   const [filters, setFilters] = useState<Filters>({
     ...EMPTY_FILTERS,
@@ -156,7 +158,15 @@ function Atlas() {
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-background">
-      {mapUnavailable ? (
+      {mapUnavailable && !fallbackList ? <ClientOnly fallback={<MapFallback />}>
+        <Suspense fallback={<MapFallback />}>
+          <SvgAtlasMap entities={mapped} allEntities={entities} selectedId={selectedId ?? null} onSelect={select}
+            movements={movements} relationships={relationships} contacts={contacts} layers={layers}
+            densityUrl={layers.density ? (densitySnap?.asset_url ?? null) : null}
+            rightInset={selected && !isMobile ? 460 : 0} leftInset={isMobile ? 0 : 320}
+            topInset={isMobile ? panelInsets.top : 40} bottomInset={selected && isMobile ? panelInsets.bottom : timelineInset} />
+        </Suspense>
+      </ClientOnly> : mapUnavailable ? (
         <div className={`absolute bottom-40 left-4 right-4 md:left-[340px] md:top-6 ${selected && !isMobile ? "md:right-[464px]" : "md:right-20"}`}
           style={isMobile ? { top: panelInsets.top, bottom: selected ? panelInsets.bottom + 16 : timelineInset } : undefined}>
           <AtlasFallback entities={visible} selectedId={selectedId} onSelect={select} onRetry={() => setMapUnavailable(false)} />
@@ -181,6 +191,15 @@ function Atlas() {
           />
         </Suspense>
       </ClientOnly>}
+
+      {mapUnavailable && <div className="atlas-panel absolute top-[124px] z-10 flex flex-col rounded-md border border-border bg-glass md:top-[82px]"
+        style={{ right: selected && !isMobile ? 450 : 10 }}>
+        <Button variant="ghost" size="icon" className="h-8 w-8" title={fallbackList ? "Show map" : "Show records"}
+          aria-label={fallbackList ? "Show map" : "Show records"} onClick={() => setFallbackList((v) => !v)}>
+          {fallbackList ? <Map className="h-4 w-4" /> : <List className="h-4 w-4" />}
+        </Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8" title="Retry interactive map" aria-label="Retry interactive map" onClick={() => setMapUnavailable(false)}><RotateCcw className="h-4 w-4" /></Button>
+      </div>}
 
       <h1 className="sr-only">THROUGHlines — Bronze Age atlas</h1>
 
