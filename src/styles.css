@@ -285,6 +285,8 @@
 .tl-cluster:hover { transform: scale(1.12); }
 .tl-cluster.is-dimmed { opacity: 0.35; }
 
+.tl-density-dot { background: var(--map-density); }
+
 /* Name chip shown for the selected entity only. */
 .tl-label {
   border-color: var(--primary);
