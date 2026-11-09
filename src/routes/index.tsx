@@ -111,6 +111,11 @@ function Atlas() {
       ),
     [entities, filters.fromBce, filters.toBce],
   );
+  useEffect(() => {
+    if (selected && !inWindow.has(selected.id)) {
+      void navigate({ search: { entity: undefined }, replace: true });
+    }
+  }, [selected, inWindow, navigate]);
   // Relationship lines only when both ends exist in the current time window.
   const relationships = useMemo(
     () =>

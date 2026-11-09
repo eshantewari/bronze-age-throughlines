@@ -91,6 +91,11 @@ describe("filterEntities", () => {
       filterEntities(all, { ...EMPTY_FILTERS, fromBce: 1500, toBce: 1200 }).map((e) => e.id),
     ).toEqual(["L015", "U001"]);
   });
+  it("removes the selected Mitanni when moving before its 1600 BCE start", () => {
+    const mitanni = base({ id: "S010", start_year_bce: 1600, end_year_bce: 1260 });
+    expect(filterEntities([mitanni], { ...EMPTY_FILTERS, fromBce: 3300, toBce: 1600 }).map(e => e.id)).toEqual(["S010"]);
+    expect(filterEntities([mitanni], { ...EMPTY_FILTERS, fromBce: 3300, toBce: 2950 }).map(e => e.id)).toEqual([]);
+  });
 });
 
 describe("relationshipLabel", () => {
