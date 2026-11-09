@@ -603,10 +603,18 @@ export default function AtlasMap({
     };
   }, [ready, movements, selectedId]);
 
-  // Pan into the unobscured map area without changing the user's zoom.
+  // Pan into the unobscured map area without changing the user's zoom — only
+  // when the selection itself changes, so timeline/filter updates never drag
+  // the user back to their marker while exploring elsewhere.
+  const pannedSelectionRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !selectedId) return;
+    if (!map || !ready || !selectedId) {
+      pannedSelectionRef.current = null;
+      return;
+    }
+    if (pannedSelectionRef.current === selectedId) return;
+    pannedSelectionRef.current = selectedId;
     const e = entities.find((x) => x.id === selectedId);
     const clicked = clickedAnchorRef.current?.id === selectedId ? clickedAnchorRef.current : null;
     const anchor = clicked?.anchor ?? (e ? entityAnchor(e) : null);
@@ -619,7 +627,8 @@ export default function AtlasMap({
       offset: [(leftInset - rightInset) / 2 - (clicked?.offset[0] ?? 0), (topInset - bottomInset - 24) / 2 - (clicked?.offset[1] ?? 0)],
       duration: 600,
     });
-  }, [ready, selectedId, rightInset, leftInset, topInset, bottomInset, entities]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- insets/entities intentionally excluded: only re-pan on a new selection
+  }, [ready, selectedId]);
 
   return (
     <div className="absolute inset-0">
