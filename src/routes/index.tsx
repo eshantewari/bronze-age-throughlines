@@ -161,7 +161,7 @@ function Atlas() {
 
       <h1 className="sr-only">THROUGHlines — Bronze Age atlas</h1>
 
-      <div className="atlas-panel pointer-events-auto absolute right-4 top-4 z-10 rounded-md border border-border bg-glass shadow-atlas-panel backdrop-blur-md">
+      <div className="atlas-panel pointer-events-auto absolute right-16 top-4 z-10 rounded-md border border-border bg-glass shadow-atlas-panel backdrop-blur-md">
         <Link
           to="/about"
           className="block px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-primary"
