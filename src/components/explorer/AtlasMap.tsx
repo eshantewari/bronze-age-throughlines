@@ -582,13 +582,45 @@ export default function AtlasMap({
     (map.getSource("contacts") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
   }, [ready, contacts, selectedId, allEntities]);
 
-  // Layer toggles: entities (markers), contacts, movements, relationships.
+  // Density backdrop: at most one snapshot loaded at a time, swapped when the
+  // timeline moves to a different snapshot year. Never filtered by selection.
+  const densityCache = useRef<Record<string, Feature>>({});
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const src = map.getSource("density") as mapboxgl.GeoJSONSource | undefined;
+    if (!src) return;
+    if (!densityUrl || !layers.density) {
+      src.setData(EMPTY as Feature);
+      return;
+    }
+    const cached = densityCache.current[densityUrl];
+    if (cached) {
+      src.setData(cached);
+      return;
+    }
+    let cancelled = false;
+    fetch(densityUrl)
+      .then((r) => r.json())
+      .then((fc: Feature) => {
+        if (cancelled) return;
+        densityCache.current[densityUrl] = fc;
+        src.setData(fc);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, densityUrl, layers.density]);
+
+  // Layer toggles: entities (markers), contacts, movements, relationships, density.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     const set = (id: string, on: boolean) => {
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
     };
+    set("density", layers.density);
     for (const id of ["contact-band", "contact-casing", "contact-core", "contact-hit"]) set(id, layers.contacts);
     for (const id of ["move-corridor", "move-dashed", "move-dotted", "move-head", "move-hit"]) set(id, layers.movements);
     for (const id of ["rel-line", "rel-hit"]) set(id, layers.relationships);
