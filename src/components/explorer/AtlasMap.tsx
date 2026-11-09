@@ -19,6 +19,8 @@ interface Props {
   onSelect: (id: string) => void;
   /** Right-hand padding (px) to keep the selection clear of the drawer. */
   rightInset: number;
+  leftInset: number;
+  topInset: number;
   bottomInset: number;
   /** All entities, used to locate relationship and contact endpoints. */
   allEntities: Entity[];
@@ -142,6 +144,8 @@ export default function AtlasMap({
   selectedId,
   onSelect,
   rightInset,
+  leftInset,
+  topInset,
   bottomInset,
   allEntities,
   movements,
@@ -157,6 +161,10 @@ export default function AtlasMap({
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<{ entityId: string; marker: mapboxgl.Marker; el: HTMLElement }[]>([]);
   const labelRef = useRef<mapboxgl.Marker | null>(null);
+  const hoverPopupRef = useRef<mapboxgl.Popup | null>(null);
+  const assertionPopupRef = useRef<mapboxgl.Popup | null>(null);
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -288,6 +296,7 @@ export default function AtlasMap({
       });
 
       const pop = new mapboxgl.Popup({ closeButton: true, closeOnClick: true, offset: 8, className: "tl-popup", maxWidth: "280px" });
+      assertionPopupRef.current = pop;
       map.on("click", "move-hit", (ev) => {
         const id = (ev.features?.[0] as Feature)?.properties?.["id"];
         const m = dataRef.current.movements.find((x) => x.id === id);
@@ -363,6 +372,7 @@ export default function AtlasMap({
       }
 
     const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "tl-popup" });
+    hoverPopupRef.current = popup;
 
     for (const group of byPlace.values()) {
       const n = group.length;
@@ -415,6 +425,7 @@ export default function AtlasMap({
             entity.entity_evidence_quality ? ` · ${EVIDENCE_LABEL[entity.entity_evidence_quality]}` : ""
           }</div>`;
         el.addEventListener("mouseenter", () => {
+          if (!window.matchMedia("(hover: hover)").matches || selectedIdRef.current === entity.id) return;
           popup.setLngLat([lon, lat]).setOffset([offset[0], offset[1] - 12]).setHTML(html).addTo(map);
           document.querySelectorAll(`.tl-mark[data-entity="${entity.id}"]`).forEach((m) => m.classList.add("is-hover"));
         });
@@ -424,6 +435,9 @@ export default function AtlasMap({
         });
         el.addEventListener("click", (ev) => {
           ev.stopPropagation();
+          popup.remove();
+          assertionPopupRef.current?.remove();
+          document.querySelectorAll(".tl-mark.is-hover").forEach((m) => m.classList.remove("is-hover"));
           onSelectRef.current(entity.id);
         });
         const marker = new mapboxgl.Marker({ element: el, offset }).setLngLat([lon, lat]).addTo(map);
@@ -438,6 +452,8 @@ export default function AtlasMap({
   // Selection styling: selected + directly related entities stay bright; a label
   // chip names the selection since most marks are unlabeled by default.
   useEffect(() => {
+    hoverPopupRef.current?.remove();
+    assertionPopupRef.current?.remove();
     const related = new Set(relationships.map((r) => r.other.id));
     for (const { entityId, el } of markers.current) {
       if (entityId.startsWith("cluster:")) {
@@ -572,21 +588,23 @@ export default function AtlasMap({
     (map.getSource("heads") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: heads } as Feature);
   }, [ready, movements, selectedId]);
 
-  // Fit to selected entity's footprint.
+  // Fit the selection into the measured space between atlas controls and details.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedId) return;
+    if (!map || !ready || !selectedId) return;
     const e = entities.find((x) => x.id === selectedId);
     const pts = e?.places.filter((p) => p.lat !== null && p.lon !== null) ?? [];
     if (!pts.length) return;
     const b = new mapboxgl.LngLatBounds();
-    pts.forEach((p) => b.extend([p.lon!, p.lat!]));
+    pts.forEach((p) => {
+      if (p.lon !== null && p.lat !== null) b.extend([p.lon, p.lat]);
+    });
     map.fitBounds(b, {
-      padding: { top: 80, left: 80, right: rightInset + 80, bottom: bottomInset + 80 },
+      padding: { top: topInset + 24, left: leftInset + 24, right: rightInset + 24, bottom: bottomInset + 48 },
       maxZoom: 4,
       duration: 900,
     });
-  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, selectedId, rightInset, leftInset, topInset, bottomInset, entities]);
 
   return (
     <div className="absolute inset-0">

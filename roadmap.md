@@ -4,3 +4,5 @@
 - [x] Verify citations and atlas presentation on desktop and mobile.
 - [x] Restore white surfaces and clearer colors outside the brown atlas and time window.
 - [x] Verify the mixed theme on desktop, mobile and a shareable page.
+- [x] Dismiss marker popups on selection and keep selected markers clear of mobile panels.
+- [x] Verify mobile selection, switching entities and closing details.

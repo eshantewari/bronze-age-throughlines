@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate, useRouter, ClientOnly, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import {
   DEFAULT_LAYERS,
@@ -76,6 +76,20 @@ function Atlas() {
   const { entity: selectedId } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   const isMobile = useIsMobile();
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const [panelInsets, setPanelInsets] = useState({ top: 180, bottom: 0 });
+  useEffect(() => {
+    const measure = () => setPanelInsets({
+      top: (controlsRef.current?.getBoundingClientRect().bottom ?? 156) + 16,
+      bottom: drawerRef.current?.getBoundingClientRect().height ?? 0,
+    });
+    const observer = new ResizeObserver(measure);
+    if (controlsRef.current) observer.observe(controlsRef.current);
+    if (drawerRef.current) observer.observe(drawerRef.current);
+    measure();
+    return () => observer.disconnect();
+  }, [selectedId, isMobile]);
   const visible = useMemo(() => filterEntities(entities, filters), [entities, filters]);
   // Per-kind counts reflect every filter except the kind filter itself, so the
   // numbers stay useful while toggling kinds.
@@ -131,7 +145,9 @@ function Atlas() {
             selectedId={selectedId ?? null}
             onSelect={select}
             rightInset={selected && !isMobile ? 460 : 0}
-            bottomInset={selected && isMobile ? 420 : 140}
+            leftInset={isMobile ? 0 : 320}
+            topInset={isMobile ? panelInsets.top : 40}
+            bottomInset={selected && isMobile ? panelInsets.bottom : 140}
             allEntities={entities}
             movements={movements}
             relationships={relationships}
@@ -143,8 +159,9 @@ function Atlas() {
 
       <h1 className="sr-only">THROUGHlines — Bronze Age atlas</h1>
 
-      <div className="pointer-events-none absolute left-4 top-4 z-10">
+      <div ref={controlsRef} className="pointer-events-none absolute left-4 top-4 z-10">
         <ControlPanel
+          selectedId={selectedId}
           filters={filters}
           onChange={setFilters}
           count={visible.length}
@@ -156,7 +173,7 @@ function Atlas() {
       </div>
 
       <div
-        className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end"
+        className={`pointer-events-none absolute inset-x-4 bottom-4 z-10 flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end ${selectedId && isMobile ? "hidden" : "flex"}`}
         style={{ right: selected && !isMobile ? 456 : 16 }}
       >
         <div className="order-2 w-full flex-1 sm:order-1">
@@ -173,8 +190,9 @@ function Atlas() {
 
       {selectedId && (
         <aside
+          ref={drawerRef}
           aria-label="Entity details"
-          className="absolute z-20 overflow-y-auto border-border bg-background/95 shadow-atlas-drawer backdrop-blur-md max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[62dvh] max-md:rounded-t-lg max-md:border-t md:bottom-0 md:right-0 md:top-0 md:w-[440px] md:border-l animate-in fade-in slide-in-from-right-4 duration-300"
+          className="absolute z-20 overflow-y-auto border-border bg-background/95 shadow-atlas-drawer backdrop-blur-md max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[50dvh] max-md:rounded-t-lg max-md:border-t md:bottom-0 md:right-0 md:top-0 md:w-[440px] md:border-l animate-in fade-in slide-in-from-right-4 duration-300"
         >
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/90 px-6 py-3 backdrop-blur">
             {selected ? (
