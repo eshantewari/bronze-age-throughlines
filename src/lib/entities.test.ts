@@ -173,3 +173,28 @@ describe("sortByChronology", () => {
     expect(input.map((r) => r.id)).toEqual(["U001", "A001"]);
   });
 });
+
+describe("nearestDensitySnapshot", () => {
+  const snap = (year_bce: number): DensitySnapshot => ({
+    id: year_bce,
+    year_bce,
+    source_dataset: "HYDE 3.2.1",
+    asset_url: `/density/population_density_${year_bce}bce.geojson`,
+  });
+  const snaps = [snap(3000), snap(2000), snap(1000)];
+
+  it("returns null when no snapshots are available", () => {
+    expect(nearestDensitySnapshot([], 3300, 500)).toBeNull();
+  });
+  it("picks the snapshot nearest the window midpoint", () => {
+    // Full range midpoint 1900 -> 2000 BCE snapshot.
+    expect(nearestDensitySnapshot(snaps, 3300, 500)?.year_bce).toBe(2000);
+    // Late window midpoint 1200 -> 1000 BCE snapshot.
+    expect(nearestDensitySnapshot(snaps, 1300, 1100)?.year_bce).toBe(1000);
+    // Early window midpoint 2800 -> 3000 BCE snapshot.
+    expect(nearestDensitySnapshot(snaps, 3000, 2600)?.year_bce).toBe(3000);
+  });
+  it("uses the full timeline bounds when the window is open", () => {
+    expect(nearestDensitySnapshot(snaps, null, null)?.year_bce).toBe(2000);
+  });
+});
