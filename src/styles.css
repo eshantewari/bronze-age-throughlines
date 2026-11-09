@@ -189,6 +189,19 @@
 }
 
 /* ---------- Atlas map marks ---------- */
+.svg-atlas { background: var(--map-water); }
+.svg-atlas svg { cursor: grab; }
+.svg-atlas svg:active { cursor: grabbing; }
+.svg-atlas-land { fill: var(--map-land); stroke: var(--map-border); stroke-width: 0.5; }
+.svg-atlas-contact { fill: none; stroke: var(--map-contact); stroke-width: 12; stroke-linecap: round; }
+.svg-atlas-relationship { fill: none; stroke: var(--map-relationship); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.svg-atlas-density { fill: var(--map-density); opacity: 0.3; }
+.svg-atlas-movement { color: var(--map-movement-none); }
+.svg-atlas-movement[data-evidence="green"] { color: var(--map-movement-strong); }
+.svg-atlas-movement[data-evidence="yellow"] { color: var(--map-movement-debated); }
+.svg-atlas-movement[data-evidence="red"] { color: var(--map-movement-weak); }
+.svg-atlas-movement > path { fill: none; stroke: currentColor; stroke-linecap: round; }
+.svg-atlas-label { position: absolute; left: 50%; top: 35px; transform: translateX(-50%); max-width: 180px; white-space: normal !important; width: max-content; text-align: center; }
 .tl-mark {
   position: relative;
   width: 22px;
