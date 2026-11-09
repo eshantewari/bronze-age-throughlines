@@ -603,10 +603,18 @@ export default function AtlasMap({
     };
   }, [ready, movements, selectedId]);
 
-  // Pan into the unobscured map area without changing the user's zoom.
+  // Pan into the unobscured map area without changing the user's zoom — only
+  // when the selection itself changes, so timeline/filter updates never drag
+  // the user back to their marker while exploring elsewhere.
+  const pannedSelectionRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !selectedId) return;
+    if (!map || !ready || !selectedId) {
+      pannedSelectionRef.current = null;
+      return;
+    }
+    if (pannedSelectionRef.current === selectedId) return;
+    pannedSelectionRef.current = selectedId;
     const e = entities.find((x) => x.id === selectedId);
     const clicked = clickedAnchorRef.current?.id === selectedId ? clickedAnchorRef.current : null;
     const anchor = clicked?.anchor ?? (e ? entityAnchor(e) : null);
