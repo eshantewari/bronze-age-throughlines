@@ -104,3 +104,26 @@ describe("movement timeline window", () => {
     expect(ow(2200, 1900, 3000, 3000)).toBe(false);
   });
 });
+
+describe("sortByChronology", () => {
+  const rel = (id: string, start: number | null, end: number | null) => ({ id, start_year_bce: start, end_year_bce: end });
+  const sea = rel("U001", 1300, 1100);
+  const yamnaya = rel("A001", 3300, 2600);
+  const amorite = rel("A004", 2200, 1900);
+  const undated = rel("L015", null, null);
+
+  it("lists the earliest relationship first", () => {
+    expect(sortByChronology([sea, yamnaya, amorite]).map((r) => r.id)).toEqual(["A001", "A004", "U001"]);
+  });
+  it("puts undated relationships last", () => {
+    expect(sortByChronology([undated, sea, yamnaya]).map((r) => r.id)).toEqual(["A001", "U001", "L015"]);
+  });
+  it("orders by end year when the start year is missing", () => {
+    expect(sortByChronology([sea, rel("P101", null, 800)]).map((r) => r.id)).toEqual(["U001", "P101"]);
+  });
+  it("does not mutate the input", () => {
+    const input = [sea, yamnaya];
+    sortByChronology(input);
+    expect(input.map((r) => r.id)).toEqual(["U001", "A001"]);
+  });
+});
