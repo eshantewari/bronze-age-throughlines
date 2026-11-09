@@ -22,6 +22,7 @@ import { EntityDetail } from "@/components/explorer/EntityDetail";
 import { ControlPanel, Legend, Timeline } from "@/components/explorer/AtlasControls";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { activeAtlasSelection } from "@/lib/atlas-selection";
 
 const AtlasMap = lazy(() => import("@/components/explorer/AtlasMap"));
 
@@ -73,7 +74,16 @@ function Atlas() {
     fromBce: TIMELINE_MIN_BCE,
     toBce: TIMELINE_MAX_BCE,
   });
-  const { entity: selectedId } = Route.useSearch();
+  const { entity: rememberedId } = Route.useSearch();
+  // The URL remembers selection intent even while its entity is outside the timeline.
+  const inWindow = useMemo(
+    () =>
+      new Set(
+        filterEntities(entities, { ...EMPTY_FILTERS, fromBce: filters.fromBce, toBce: filters.toBce }).map((e) => e.id),
+      ),
+    [entities, filters.fromBce, filters.toBce],
+  );
+  const selectedId = activeAtlasSelection(rememberedId, inWindow);
   const navigate = useNavigate({ from: "/" });
   const isMobile = useIsMobile();
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -103,19 +113,6 @@ function Atlas() {
   const { data: movementData } = useQuery(movementsQuery());
   const { data: contactData } = useQuery(contactsQuery());
   const { data: relData } = useQuery({ ...relationshipsQuery(selectedId ?? ""), enabled: !!selectedId });
-  // Entities active in the current time window (ignoring search/kind/scope/evidence filters).
-  const inWindow = useMemo(
-    () =>
-      new Set(
-        filterEntities(entities, { ...EMPTY_FILTERS, fromBce: filters.fromBce, toBce: filters.toBce }).map((e) => e.id),
-      ),
-    [entities, filters.fromBce, filters.toBce],
-  );
-  useEffect(() => {
-    if (selected && !inWindow.has(selected.id)) {
-      void navigate({ search: { entity: undefined }, replace: true });
-    }
-  }, [selected, inWindow, navigate]);
   // Relationship lines only when both ends exist in the current time window.
   const relationships = useMemo(
     () =>

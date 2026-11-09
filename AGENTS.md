@@ -40,3 +40,4 @@ use the editor.
 - EntityDetail explicitly enables citation rendering on shareable pages; atlas surfaces omit it so sources remain available without map clutter.
 - Pan selected map entities at the current zoom using measured control and drawer insets, and dismiss marker previews on selection, so overlays cannot hide the selected anchor or reset the user's scale.
 - Size movement arrowheads in projected screen pixels and refresh on zoom/resize, so they stay proportional to pixel-based corridor strokes.
+- Keep atlas selection intent in the URL and derive its active visibility through the pure atlas-selection helper, so timeline changes temporarily hide details without forgetting the selection; explicit dismissal clears the intent.
