@@ -67,18 +67,22 @@ function curve(a: LngLat, b: LngLat, bend = 0.18, steps = 40): LngLat[] {
   return pts;
 }
 
-function arrowHead(pts: LngLat[], size: number): LngLat[] {
-  const tip = pts[pts.length - 1]!;
-  const prev = pts[pts.length - 4]!;
-  const ang = Math.atan2(tip[1] - prev[1], tip[0] - prev[0]);
-  const back: LngLat = [tip[0] - Math.cos(ang) * size, tip[1] - Math.sin(ang) * size];
-  const w = size * 0.6;
-  return [
-    tip,
-    [back[0] + Math.cos(ang + Math.PI / 2) * w, back[1] + Math.sin(ang + Math.PI / 2) * w],
-    [back[0] + Math.cos(ang - Math.PI / 2) * w, back[1] + Math.sin(ang - Math.PI / 2) * w],
-    tip,
-  ];
+function arrowHead(map: mapboxgl.Map, pts: LngLat[], size: number): LngLat[] {
+  const tip = pts.at(-1);
+  const prev = pts.at(-4);
+  const start = pts[0];
+  if (!tip || !prev || !start) return [];
+  const t = map.project(tip);
+  const p = map.project(prev);
+  const a = map.project(start);
+  // Movement strokes use pixels, so heads must use pixels too, not degrees.
+  const length = Math.min(size, Math.hypot(t.x - a.x, t.y - a.y) * 0.2);
+  const ang = Math.atan2(t.y - p.y, t.x - p.x);
+  const back = [t.x - Math.cos(ang) * length, t.y - Math.sin(ang) * length];
+  const width = length * 0.55;
+  const left = map.unproject([back[0] + Math.cos(ang + Math.PI / 2) * width, back[1] + Math.sin(ang + Math.PI / 2) * width]);
+  const right = map.unproject([back[0] + Math.cos(ang - Math.PI / 2) * width, back[1] + Math.sin(ang - Math.PI / 2) * width]);
+  return [tip, [left.lng, left.lat], [right.lng, right.lat], tip];
 }
 
 const STYLE_PAINT: Record<string, { width: number; blur: number; alpha: number }> = {
@@ -560,7 +564,7 @@ export default function AtlasMap({
     const map = mapRef.current;
     if (!map || !ready) return;
     const lines: Feature[] = [];
-    const heads: Feature[] = [];
+    const headPaths: { pts: LngLat[]; size: number; color: string; opacity: number }[] = [];
     for (const m of movements) {
       if (!m.origin || !m.destination || m.origin.lat === null || m.origin.lon === null || m.destination.lat === null || m.destination.lon === null)
         continue;
@@ -572,20 +576,29 @@ export default function AtlasMap({
       const dim = !!selectedId && m.entity_id !== selectedId ? 0.3 : 1;
       const opacity = p.alpha * EVIDENCE_ALPHA[ev]! * dim;
       const color = themeColor(EVIDENCE_COLOR_TOKEN[ev] ?? "--map-movement-none");
-      const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
       lines.push({
         type: "Feature",
         properties: { id: m.id, style: m.style, color, width: p.width, blur: p.blur, opacity },
         geometry: { type: "LineString", coordinates: pts },
       });
-      heads.push({
-        type: "Feature",
-        properties: { color, opacity: Math.min(0.85, opacity * 1.6) },
-        geometry: { type: "Polygon", coordinates: [arrowHead(pts, Math.min(3, Math.max(1.2, dist * 0.1)))] },
-      });
+      headPaths.push({ pts, size: Math.max(12, p.width * 1.6), color, opacity: Math.min(0.85, opacity * 1.6) });
     }
     (map.getSource("moves") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: lines } as Feature);
-    (map.getSource("heads") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: heads } as Feature);
+    const syncHeads = () => {
+      const heads = headPaths.map(({ pts, size, color, opacity }) => ({
+        type: "Feature",
+        properties: { color, opacity },
+        geometry: { type: "Polygon", coordinates: [arrowHead(map, pts, size)] },
+      }));
+      (map.getSource("heads") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: heads } as Feature);
+    };
+    syncHeads();
+    map.on("zoom", syncHeads);
+    map.on("resize", syncHeads);
+    return () => {
+      map.off("zoom", syncHeads);
+      map.off("resize", syncHeads);
+    };
   }, [ready, movements, selectedId]);
 
   // Fit the selection into the measured space between atlas controls and details.
