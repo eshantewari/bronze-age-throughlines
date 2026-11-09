@@ -84,7 +84,7 @@ describe("relationshipLabel", () => {
   });
 });
 
-import { CONTACT_FAMILY_SET, overlapsWindow as ow } from "./entities";
+import { CONTACT_FAMILY_SET, overlapsWindow as ow, sortByChronology } from "./entities";
 describe("contact families", () => {
   it("recognizes the six contact families and rejects others", () => {
     expect(CONTACT_FAMILY_SET.has("trade_exchange")).toBe(true);
