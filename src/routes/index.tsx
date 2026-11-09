@@ -25,6 +25,7 @@ import { ControlPanel, Legend, Timeline } from "@/components/explorer/AtlasContr
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { activeAtlasSelection } from "@/lib/atlas-selection";
+import { AtlasFallback } from "@/components/explorer/AtlasFallback";
 
 const AtlasMap = lazy(() => import("@/components/explorer/AtlasMap"));
 
@@ -70,6 +71,7 @@ function MapFallback() {
 }
 
 function Atlas() {
+  const [mapUnavailable, setMapUnavailable] = useState(false);
   const { data: entities } = useSuspenseQuery(entitiesQuery());
   const [filters, setFilters] = useState<Filters>({
     ...EMPTY_FILTERS,
@@ -90,15 +92,21 @@ function Atlas() {
   const isMobile = useIsMobile();
   const controlsRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const [timelineInset, setTimelineInset] = useState(160);
   const [panelInsets, setPanelInsets] = useState({ top: 180, bottom: 0 });
   useEffect(() => {
-    const measure = () => setPanelInsets({
-      top: (controlsRef.current?.getBoundingClientRect().bottom ?? 156) + 16,
-      bottom: drawerRef.current?.getBoundingClientRect().height ?? 0,
-    });
+    const measure = () => {
+      setPanelInsets({
+        top: (controlsRef.current?.getBoundingClientRect().bottom ?? 156) + 16,
+        bottom: drawerRef.current?.getBoundingClientRect().height ?? 0,
+      });
+      setTimelineInset((timelineRef.current?.getBoundingClientRect().height ?? 128) + 32);
+    };
     const observer = new ResizeObserver(measure);
     if (controlsRef.current) observer.observe(controlsRef.current);
     if (drawerRef.current) observer.observe(drawerRef.current);
+    if (timelineRef.current) observer.observe(timelineRef.current);
     measure();
     return () => observer.disconnect();
   }, [selectedId, isMobile]);
@@ -148,9 +156,15 @@ function Atlas() {
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-background">
-      <ClientOnly fallback={<MapFallback />}>
+      {mapUnavailable ? (
+        <div className={`absolute bottom-40 left-4 right-4 md:left-[340px] md:top-6 ${selected && !isMobile ? "md:right-[464px]" : "md:right-20"}`}
+          style={isMobile ? { top: panelInsets.top, bottom: selected ? panelInsets.bottom + 16 : timelineInset } : undefined}>
+          <AtlasFallback entities={visible} selectedId={selectedId} onSelect={select} onRetry={() => setMapUnavailable(false)} />
+        </div>
+      ) : <ClientOnly fallback={<MapFallback />}>
         <Suspense fallback={<MapFallback />}>
           <AtlasMap
+            onUnavailable={() => setMapUnavailable(true)}
             entities={mapped}
             selectedId={selectedId ?? null}
             onSelect={select}
@@ -166,7 +180,7 @@ function Atlas() {
             densityUrl={layers.density ? (densitySnap?.asset_url ?? null) : null}
           />
         </Suspense>
-      </ClientOnly>
+      </ClientOnly>}
 
       <h1 className="sr-only">THROUGHlines — Bronze Age atlas</h1>
 
@@ -202,6 +216,7 @@ function Atlas() {
       </div>
 
       <div
+        ref={timelineRef}
         className={`pointer-events-none absolute inset-x-4 bottom-4 z-10 flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end ${selectedId && isMobile ? "hidden" : "flex"}`}
         style={{ right: selected && !isMobile ? 456 : 16 }}
       >

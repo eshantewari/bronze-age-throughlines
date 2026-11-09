@@ -14,6 +14,7 @@ import {
 } from "@/lib/entities";
 
 interface Props {
+  onUnavailable: () => void;
   entities: Entity[];
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -146,6 +147,7 @@ function tune(map: mapboxgl.Map) {
 }
 
 export default function AtlasMap({
+  onUnavailable,
   entities,
   selectedId,
   onSelect,
@@ -175,12 +177,20 @@ export default function AtlasMap({
   selectedIdRef.current = selectedId;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onUnavailableRef = useRef(onUnavailable);
+  onUnavailableRef.current = onUnavailable;
 
   useEffect(() => {
     const token = import.meta.env["VITE_LOVABLE_CONNECTOR_MAPBOX_PUBLIC_TOKEN"] as string | undefined;
-    if (!container.current || !token) return;
+    if (!container.current) return;
+    if (!token || !mapboxgl.supported()) {
+      onUnavailableRef.current();
+      return;
+    }
     mapboxgl.accessToken = token;
-    const map = new mapboxgl.Map({
+    let map: mapboxgl.Map;
+    try {
+      map = new mapboxgl.Map({
       container: container.current,
       style: "mapbox://styles/mapbox/light-v11",
       bounds: INITIAL_BOUNDS,
@@ -191,7 +201,13 @@ export default function AtlasMap({
       pitchWithRotate: false,
       minZoom: 1.5,
       maxZoom: 7,
-    });
+      });
+    } catch {
+      // Restricted browsers can report support but still refuse context creation.
+      onUnavailableRef.current();
+      return;
+    }
+    map.on("webglcontextlost", () => onUnavailableRef.current());
     map.touchZoomRotate.disableRotation();
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
     map.on("style.load", () => tune(map));
