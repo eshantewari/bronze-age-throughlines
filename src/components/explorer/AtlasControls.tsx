@@ -335,26 +335,6 @@ export function Legend() {
       </p>
       {open && (
         <div className="space-y-3 border-t border-border px-3 py-3">
-          <ul className="space-y-1">
-            {ENTITY_TYPES.map((t) => (
-              <li key={t} className="flex items-center gap-2">
-                <TypeGlyph type={t} /> {ENTITY_TYPE_LABEL[t]}
-              </li>
-            ))}
-          </ul>
-          <div>
-            <p className="mb-1 text-muted-foreground">Evidence shown by opacity</p>
-            <div className="flex items-center gap-3">
-              {(["green", "yellow", "red"] as const).map((v) => (
-                <span key={v} className="flex items-center gap-1.5">
-                  <span className="tl-mark pointer-events-none !h-4 !w-4" data-type="society" data-evidence={v}>
-                    <span className="tl-mark-shape" />
-                  </span>
-                  {v === "green" ? "Strong" : v === "yellow" ? "Debated" : "Weak"}
-                </span>
-              ))}
-            </div>
-          </div>
           <div className="space-y-1">
             <p className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full bg-type-society/60" /> Population-linked expansion</p>
             <p className="flex items-center gap-2"><span className="inline-block w-6 border-t-2 border-dotted border-foreground/70" /> Cultural spread (not migration)</p>
