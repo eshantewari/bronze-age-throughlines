@@ -1,4 +1,14 @@
+# v0.1 baseline (saved 2026-11-10)
+
+Atlas, time window and filters, entity detail with shareable pages, contact
+and movement layers, HYDE density backdrop, SVG fallback for restricted
+browsers, About page. Recorded in CHANGELOG.md and package.json version
+0.1.0.
+
 # Current tasks
+- [ ] Layer in cinematic features (scope to be agreed).
+
+# Done
 - [x] Make density information dark and readable on a white tooltip; verify desktop and mobile.
 - [x] Add and verify an interactive local SVG map fallback, retaining the records list.
 - [x] Handle blocked WebGL without crashing the atlas and verify record selection in the fallback.
@@ -11,3 +21,4 @@
 - [x] Verify mobile selection, switching entities and closing details.
 - [x] Load late-horizon Italy seed (37_italy_500bce_extension.sql), mapping society_population_association to society_includes_population.
 - [x] Verify Italy refresh acceptance checks: timeline visibility at 1000/750/500 BCE, search aliases, relationships and contacts.
+- [x] Save v0.1 as a labelled release: CHANGELOG.md, version 0.1.0.
