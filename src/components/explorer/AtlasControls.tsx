@@ -60,10 +60,7 @@ export function ControlPanel({
   onLayersChange: (l: LayerVisibility) => void;
   densityYear?: number | null;
 }) {
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    if (window.innerWidth < 768) setOpen(false);
-  }, []);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (selectedId && window.innerWidth < 768) setOpen(false);
   }, [selectedId]);
@@ -87,7 +84,7 @@ export function ControlPanel({
         </Button>
       </div>
 
-      <div className={cn("px-4 pb-3", !open && "hidden md:block")}>
+      <div className={cn("px-4 pb-3", !open && "hidden")}>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
