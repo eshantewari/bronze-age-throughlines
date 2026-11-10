@@ -101,7 +101,7 @@ const EMPTY: { type: "FeatureCollection"; features: Feature[] } = { type: "Featu
 
 const INITIAL_BOUNDS: [[number, number], [number, number]] = [
   [0, 22],
-  [108, 52],
+  [145, 52],
 ];
 /** Below this zoom, co-located entities collapse into a countable cluster dot. */
 const CLUSTER_ZOOM = 3.4;
