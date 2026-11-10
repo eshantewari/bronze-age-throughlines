@@ -170,11 +170,11 @@ function Atlas() {
             movements={movements} relationships={relationships} contacts={contacts} layers={layers}
             densityUrl={layers.density ? (densitySnap?.asset_url ?? null) : null}
             rightInset={selected && !isMobile ? 460 : 0} leftInset={isMobile ? 0 : 320}
-            topInset={isMobile ? panelInsets.top : 40} bottomInset={selected && isMobile ? panelInsets.bottom : timelineInset} />
+            topInset={isMobile ? panelInsets.top : 40} bottomInset={selected && isMobile ? panelInsets.bottom + timelineInset : timelineInset} />
         </Suspense>
       </ClientOnly> : mapUnavailable ? (
         <div className={`absolute bottom-40 left-4 right-4 md:left-[340px] md:top-6 ${selected && !isMobile ? "md:right-[464px]" : "md:right-20"}`}
-          style={isMobile ? { top: panelInsets.top, bottom: selected ? panelInsets.bottom + 16 : timelineInset } : undefined}>
+          style={isMobile ? { top: panelInsets.top, bottom: selected ? panelInsets.bottom + timelineInset : timelineInset } : undefined}>
           <AtlasFallback entities={visible} selectedId={selectedId} onSelect={select} onRetry={() => setMapUnavailable(false)} />
         </div>
       ) : <ClientOnly fallback={<MapFallback />}>

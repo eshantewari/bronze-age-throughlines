@@ -12,6 +12,7 @@ export function useAtlasPresence<T extends { id: string | number }>(items: T[], 
   incoming.current = items;
   useEffect(() => {
     const next = incoming.current;
+    if (current.current.length === next.length && current.current.every((record, index) => record.active && record.opacity === 1 && record.item.id === next[index]?.id)) return;
     if (reducedMotion) {
       current.current = next.map(item => ({ item, opacity: 1, active: true }));
       setRecords(current.current);

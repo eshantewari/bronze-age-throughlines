@@ -140,16 +140,17 @@ export default function SvgAtlasMap(props: Props) {
       })}</g>}
       {layers.entities && groups.flatMap((group) => {
         const p = point(group.anchor);
-        if (group.entities.length > 1 && transform.k < 2 && !group.entities.some((e) => e.id === selectedId)) {
+        const activeEntities = group.entities.filter(e => presenceById.get(e.id)?.active);
+        if (activeEntities.length > 1 && transform.k < 2 && !group.entities.some((e) => e.id === selectedId)) {
           return [<foreignObject key={`cluster:${group.anchor.join()}`} x={p[0] - 18} y={p[1] - 18} width={36} height={36} overflow="visible">
-            <Button variant="ghost" className="tl-cluster h-8 w-8 p-0" aria-label={`Zoom to ${group.entities.length} entities at ${group.entities[0]?.places[0]?.place_name ?? "this anchor"}`} onClick={() => {
+            <Button variant="ghost" className="tl-cluster h-8 w-8 p-0" aria-label={`Zoom to ${activeEntities.length} entities at ${activeEntities[0]?.places[0]?.place_name ?? "this anchor"}`} onClick={() => {
               const el = svg.current, nav = behavior.current;
               if (!el || !nav) return;
               const base = projection(group.anchor);
               if (!base) return;
               const k = 2.3;
               select(el).call(nav.transform, zoomIdentity.translate(size.width / 2 - base[0] * k, size.height / 2 - base[1] * k).scale(k));
-            }}>{group.entities.length}</Button>
+            }}>{activeEntities.length}</Button>
           </foreignObject>];
         }
         return group.entities.map((e, index) => {
