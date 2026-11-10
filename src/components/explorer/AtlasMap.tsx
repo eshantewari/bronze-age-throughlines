@@ -617,7 +617,7 @@ export default function AtlasMap({
       return;
     }
     let cancelled = false;
-    fetch(densityUrl)
+    fetch(densityUrl, { cache: "no-cache" })
       .then((r) => r.json())
       .then((fc: Feature) => {
         if (cancelled) return;
