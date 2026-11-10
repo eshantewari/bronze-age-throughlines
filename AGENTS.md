@@ -46,3 +46,5 @@ use the editor.
 - Both map renderers use the shared density-scale module for population-to-dot scaling so presentation changes remain consistent without altering source estimates.
 - History playback uses an elapsed-time animation-frame clock separate from saved range filters; shared BCE overlap rules retain incomplete spans only at their recorded date, avoiding invented lifespans.
 - Animate atlas membership changes through shared presence state and retained Mapbox markers, not map reconstruction; assertion paths use opacity fades rather than geographically misleading travel animation.
+- Camera controls share default bounds and focus eligibility; explicit reset changes only the camera, disabled focus never replays a selection, and reduced motion uses immediate camera changes in both renderers.
+- Playback shortcuts use the shared playback state and yield to editable fields, focused controls and open dialogs; the first-use hint and focus preference use optional browser storage after hydration.
