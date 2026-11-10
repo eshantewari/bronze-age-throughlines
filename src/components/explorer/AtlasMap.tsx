@@ -228,8 +228,8 @@ export default function AtlasMap({
           // Floor keeps sparse-but-settled regions (e.g. Korea, Japan) visible.
           "circle-radius": [
             "interpolate", ["linear"], ["zoom"],
-            1.5, ["*", ["+", ["get", "visual_weight"], 1.8], 0.45],
-            7, ["*", ["+", ["get", "visual_weight"], 1.8], 2.2],
+            1.5, ["*", ["+", ["get", "visual_weight"], 1.8], 0.9],
+            7, ["*", ["+", ["get", "visual_weight"], 1.8], 2.6],
           ],
           "circle-opacity": 0.55,
           "circle-blur": 0.1,
