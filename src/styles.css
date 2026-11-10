@@ -353,9 +353,14 @@ body { letter-spacing: 0; }
 .history-date { min-width: 0; text-align: center; }
 .history-timeline button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @container (max-width: 480px) {
-  .history-toolbar { grid-template-columns: auto minmax(0, 1fr); }
-  .history-date { grid-column: 2; grid-row: 1; text-align: left; }
-  .history-speed { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+  .history-body { padding: 4px 8px; }
+  .history-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; margin-bottom: 0; }
+  .history-buttons { gap: 0; }
+  .history-buttons button { width: 32px; height: 32px; }
+  .history-date { text-align: center; }
+  .history-year { font-size: 20px; }
+  .history-speed { width: 58px; height: 30px; padding-inline: 6px; }
+  .history-status, .history-endpoints, .history-hint { display: none; }
 }
 [class*="tracking-"] { letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) {
