@@ -352,6 +352,15 @@ export const EMPTY_FILTERS: Filters = {
   toBce: null,
 };
 
+/** Incomplete spans are a single known date, never an invented lifespan. */
+export function activeAtYear(start: number | null, end: number | null, year: number): boolean {
+  return overlapsWindow(start, end, year, year);
+}
+
+export function filterEntitiesAtYear(entities: Entity[], filters: Filters, year: number): Entity[] {
+  return filterEntities(entities, { ...filters, fromBce: year, toBce: year });
+}
+
 /** Pure, client-side filter. Empty filter groups match everything. */
 export function filterEntities(entities: Entity[], f: Filters): Entity[] {
   const q = f.search.trim().toLowerCase();

@@ -351,4 +351,5 @@ body { letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) {
   .tl-mark.is-selected::before { animation: none; opacity: 0.65; }
   .tl-mark, .tl-mark-shape, .tl-cluster { transition: none; }
+  [data-testid="timeline-panel"], [aria-label="Entity details"] { animation: none; transition: none; }
 }
