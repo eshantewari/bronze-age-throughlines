@@ -22,6 +22,9 @@ import {
 } from "@/lib/entities";
 import { EntityDetail } from "@/components/explorer/EntityDetail";
 import { ControlPanel, Legend } from "@/components/explorer/AtlasControls";
+import { CameraControls } from "@/components/explorer/CameraControls";
+import { useAtlasCamera } from "@/hooks/use-atlas-camera";
+import { useAtlasShortcuts } from "@/hooks/use-atlas-shortcuts";
 import { HistoryTimeline } from "@/components/explorer/HistoryTimeline";
 import { useHistoryPlayback } from "@/hooks/use-history-playback";
 import { Button } from "@/components/ui/button";
@@ -84,6 +87,7 @@ function Atlas() {
   });
   const { entity: rememberedId } = Route.useSearch();
   const playback = useHistoryPlayback();
+  const camera = useAtlasCamera();
   const effectiveFilters = useMemo(() => playback.mode === "history"
     ? { ...filters, fromBce: playback.year, toBce: playback.year } : filters,
     [filters, playback.mode, playback.year]);
@@ -161,12 +165,16 @@ function Atlas() {
     return extra.length ? [...visible, ...new Set(extra)] : visible;
   }, [visible, selected, relationships, entities, inWindow]);
   const select = (id?: string) => navigate({ search: { entity: id }, replace: true });
+  useAtlasShortcuts(playback, () => {
+    select(undefined);
+    document.querySelectorAll(".mapboxgl-popup-close-button").forEach(el => { if (el instanceof HTMLElement) el.click(); });
+  });
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-background">
       {mapUnavailable && !fallbackList ? <ClientOnly fallback={<MapFallback />}>
         <Suspense fallback={<MapFallback />}>
-          <SvgAtlasMap entities={mapped} allEntities={entities} selectedId={selectedId ?? null} onSelect={select} reducedMotion={playback.reducedMotion}
+          <SvgAtlasMap entities={mapped} allEntities={entities} selectedId={selectedId ?? null} onSelect={select} reducedMotion={playback.reducedMotion} autoFocus={camera.autoFocus} resetView={camera.resetView}
             movements={movements} relationships={relationships} contacts={contacts} layers={layers}
             densityUrl={layers.density ? (densitySnap?.asset_url ?? null) : null}
             rightInset={selected && !isMobile ? 460 : 0} leftInset={isMobile ? 0 : 320}
@@ -181,7 +189,7 @@ function Atlas() {
         <Suspense fallback={<MapFallback />}>
           <AtlasMap
             onUnavailable={() => setMapUnavailable(true)}
-            reducedMotion={playback.reducedMotion}
+            reducedMotion={playback.reducedMotion} autoFocus={camera.autoFocus} resetView={camera.resetView}
             entities={mapped}
             selectedId={selectedId ?? null}
             onSelect={select}
@@ -207,6 +215,8 @@ function Atlas() {
         </Button>
         <Button variant="ghost" size="icon" className="h-8 w-8" title="Retry interactive map" aria-label="Retry interactive map" onClick={() => setMapUnavailable(false)}><RotateCcw className="h-4 w-4" /></Button>
       </div>}
+
+      {!(mapUnavailable && fallbackList) && <CameraControls autoFocus={camera.autoFocus} onToggleFocus={camera.toggleFocus} onReset={camera.reset} rightInset={selected && !isMobile ? 460 : 0} fallback={mapUnavailable} />}
 
       <h1 className="sr-only">THROUGHlines — Bronze Age atlas</h1>
 
@@ -244,18 +254,18 @@ function Atlas() {
 
       <div
         ref={timelineRef}
-        className={`pointer-events-none absolute inset-x-4 z-30 flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end flex`}
+        className={`pointer-events-none absolute inset-x-4 z-30 flex-col items-start gap-2 transition-[right] duration-300 lg:flex-row lg:items-end flex`}
         data-testid="timeline-panel"
         style={{ right: selected && !isMobile ? 456 : 16, bottom: selected && isMobile ? panelInsets.bottom + 8 : 16 }}
       >
-        <div className="order-2 w-full flex-1 sm:order-1">
+        <div className="order-2 min-w-0 w-full flex-1 lg:order-1">
           <HistoryTimeline playback={playback}
             from={filters.fromBce ?? TIMELINE_MIN_BCE}
             to={filters.toBce ?? TIMELINE_MAX_BCE}
             onChange={(fromBce, toBce) => setFilters((f) => ({ ...f, fromBce, toBce }))}
           />
         </div>
-        <div className={`order-1 sm:order-2 ${selected && isMobile ? "hidden" : ""}`}>
+        <div className={`order-1 lg:order-2 ${selected && isMobile ? "hidden" : ""}`}>
           <Legend />
         </div>
       </div>

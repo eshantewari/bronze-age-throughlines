@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import { select } from "d3-selection";
+import "d3-transition";
+import { ATLAS_BOUNDS, CAMERA_DURATION_MS, defaultAtlasTransform, shouldFocusSelection } from "@/lib/atlas-camera";
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from "d3-zoom";
 import { Minus, Plus } from "lucide-react";
 import land from "@/data/atlas-land.json";
@@ -11,7 +13,7 @@ import { useAtlasPresence } from "@/hooks/use-atlas-presence";
 import { scaledDensityRadius } from "@/lib/density-scale";
 
 interface Props {
-  reducedMotion: boolean;
+  reducedMotion: boolean; autoFocus: boolean; resetView: number;
   entities: Entity[]; allEntities: Entity[]; selectedId: string | null;
   onSelect: (id: string) => void; movements: Movement[]; contacts: ContactView[];
   relationships: RelationshipView[]; layers: LayerVisibility; densityUrl: string | null;
@@ -68,15 +70,16 @@ export default function SvgAtlasMap(props: Props) {
       .on("zoom", (event) => { transformRef.current = event.transform; setTransform(event.transform); });
     behavior.current = navigation;
     select(el).call(navigation);
-    return () => { select(el).on(".zoom", null); };
+    return () => { select(el).interrupt().on(".zoom", null); };
   }, []);
 
   // Only a new selection pans; time-window restoration must not move the user's view.
   const lastSelection = useRef<string | null>(null);
   useEffect(() => {
     if (!selectedId) return;
-    if (lastSelection.current === selectedId) return;
+    const previous = lastSelection.current;
     lastSelection.current = selectedId;
+    if (!shouldFocusSelection(previous, selectedId, props.autoFocus)) return;
     const frame = requestAnimationFrame(() => {
       const current = latest.current;
       const entity = current.entities.find((e) => e.id === selectedId);
@@ -87,7 +90,10 @@ export default function SvgAtlasMap(props: Props) {
       const next = selectionTransform(transformRef.current, p as [number, number],
         { width: el.clientWidth, height: el.clientHeight },
         { left: current.leftInset, right: current.rightInset, top: current.topInset, bottom: current.bottomInset });
-      select(el).call(nav.transform, zoomIdentity.translate(next.x, next.y).scale(next.k));
+      const target = zoomIdentity.translate(next.x, next.y).scale(next.k);
+      select(el).interrupt();
+      if (current.reducedMotion) select(el).call(nav.transform, target);
+      else select(el).transition().duration(CAMERA_DURATION_MS).call(nav.transform, target);
     });
     return () => cancelAnimationFrame(frame);
   }, [selectedId]);
@@ -105,6 +111,22 @@ export default function SvgAtlasMap(props: Props) {
     }).then((data) => setDensity(data.features)).catch(() => { if (!abort.signal.aborted) setDensityFailed(true); });
     return () => abort.abort();
   }, [densityUrl, layers.density]);
+
+  const lastReset = useRef(props.resetView);
+  useEffect(() => {
+    if (lastReset.current === props.resetView) return;
+    lastReset.current = props.resetView;
+    const el = svg.current, nav = behavior.current;
+    const a = projection(ATLAS_BOUNDS[0]), b = projection(ATLAS_BOUNDS[1]);
+    if (!el || !nav || !a || !b) return;
+    const next = defaultAtlasTransform(a as [number, number], b as [number, number], size, { left: props.leftInset, right: props.rightInset, top: props.topInset, bottom: props.bottomInset });
+    const target = zoomIdentity.translate(next.x, next.y).scale(next.k);
+    select(el).interrupt();
+    if (props.reducedMotion) select(el).call(nav.transform, target);
+    else select(el).transition().duration(CAMERA_DURATION_MS).call(nav.transform, target);
+    // Only explicit reset commands move the camera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.resetView]);
 
   const changeZoom = (factor: number) => {
     if (svg.current && behavior.current) select(svg.current).call(behavior.current.scaleBy, factor, [size.width / 2, size.height / 2]);
