@@ -347,12 +347,12 @@
 .mapboxgl-ctrl-attrib { background: var(--glass) !important; color: var(--muted-foreground) !important; }
 .mapboxgl-ctrl-attrib a { color: var(--muted-foreground) !important; }
 body { letter-spacing: 0; }
-.history-timeline { transition: border-color 200ms; }
+.history-timeline { container-type: inline-size; transition: border-color 200ms; }
 .history-timeline[data-playing="true"] { border-color: var(--primary); }
 .history-toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .history-date { min-width: 0; text-align: center; }
 .history-timeline button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-@media (max-width: 480px) {
+@container (max-width: 480px) {
   .history-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
   .history-date { grid-column: 1 / -1; grid-row: 1; text-align: left; }
 }
