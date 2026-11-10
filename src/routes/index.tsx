@@ -228,7 +228,7 @@ function Atlas() {
         <Info className="h-4 w-4" />
       </Link>
 
-      <div ref={controlsRef} className="pointer-events-none absolute left-4 top-4 z-10">
+      <div ref={controlsRef} data-testid="atlas-controls" className="pointer-events-none absolute left-4 top-4 z-10">
         <ControlPanel
           selectedId={selectedId}
           filters={filters}

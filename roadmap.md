@@ -6,8 +6,8 @@ browsers, About page. Recorded in CHANGELOG.md and package.json version
 0.1.0.
 
 # Current tasks
-- [ ] P0: Add separate range/history modes, elapsed-time playback, scrubbing, speeds and chronology tests.
-- [ ] P1: Add restrained marker and assertion transitions to both maps; verify desktop, tablet and reduced motion.
+- [x] P0: Add separate range/history modes, elapsed-time playback, scrubbing, speeds and chronology tests.
+- [x] P1: Add restrained marker and assertion transitions to both maps; verify desktop, tablet and reduced motion.
 - P2 camera controls and P3 visual polish are deferred to a later request.
 
 # Done

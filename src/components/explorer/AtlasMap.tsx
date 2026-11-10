@@ -741,14 +741,25 @@ export default function AtlasMap({
     const clicked = clickedAnchorRef.current?.id === selectedId ? clickedAnchorRef.current : null;
     const anchor = clicked?.anchor ?? (e ? entityAnchor(e) : null);
     if (!anchor) return;
-    map.easeTo({
+    // Wait for the selected drawer and compact controls to settle before measuring.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const mobile = window.innerWidth < 768;
+        const timelineTop = document.querySelector('[data-testid="timeline-panel"]')?.getBoundingClientRect().top;
+        const controlsBottom = document.querySelector('[data-testid="atlas-controls"]')?.getBoundingClientRect().bottom;
+        const measuredBottom = mobile && timelineTop != null ? window.innerHeight - timelineTop : bottomInset;
+        const measuredTop = mobile && controlsBottom != null ? controlsBottom + 16 : topInset;
+        map.easeTo({
       center: anchor,
       zoom: map.getZoom(),
       padding: { top: 0, left: 0, right: 0, bottom: 0 },
       retainPadding: false,
-      offset: [(leftInset - rightInset) / 2 - (clicked?.offset[0] ?? 0), (topInset - bottomInset - 24) / 2 - (clicked?.offset[1] ?? 0)],
+      offset: [(leftInset - rightInset) / 2 - (clicked?.offset[0] ?? 0), (measuredTop - measuredBottom - 24) / 2 - (clicked?.offset[1] ?? 0)],
       duration: reducedMotion ? 0 : 600,
+        });
+      });
     });
+    return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- insets/entities intentionally excluded: only re-pan on a new selection
   }, [ready, selectedId]);
 
