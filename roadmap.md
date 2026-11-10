@@ -6,7 +6,9 @@ browsers, About page. Recorded in CHANGELOG.md and package.json version
 0.1.0.
 
 # Current tasks
-- [ ] Layer in cinematic features (scope to be agreed).
+- [ ] P0: Add separate range/history modes, elapsed-time playback, scrubbing, speeds and chronology tests.
+- [ ] P1: Add restrained marker and assertion transitions to both maps; verify desktop, tablet and reduced motion.
+- P2 camera controls and P3 visual polish are deferred to a later request.
 
 # Done
 - [x] Make density information dark and readable on a white tooltip; verify desktop and mobile.
