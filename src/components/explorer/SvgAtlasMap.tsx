@@ -107,7 +107,7 @@ export default function SvgAtlasMap(props: Props) {
       <g transform={transform.toString()}><path d={landPath} className="svg-atlas-land" vectorEffect="non-scaling-stroke" /></g>
       {layers.density && <g aria-label="Estimated population density">{density.filter((c) => c.properties.population_density >= 0.1).map((cell, i) => {
         const p = point(cell.geometry.coordinates);
-        return <circle key={i} cx={p[0]} cy={p[1]} r={Math.min(18, Math.max(1.2, cell.properties.visual_weight * transform.k))} className="svg-atlas-density"><title>{cell.properties.population_density} people/km² · {cell.properties.year_bce} BCE · HYDE 3.2.1 model</title></circle>;
+        return <circle key={i} cx={p[0]} cy={p[1]} r={Math.min(18, (cell.properties.visual_weight + 1.2) * transform.k)} className="svg-atlas-density"><title>{cell.properties.population_density} people/km² · {cell.properties.year_bce} BCE · HYDE 3.2.1 model</title></circle>;
       })}</g>}
       {layers.contacts && <g aria-label="Contact corridors">{contacts.map((c) => {
         const a = entityPoint(c.a.id), b = entityPoint(c.b.id);
