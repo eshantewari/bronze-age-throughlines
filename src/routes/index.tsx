@@ -265,7 +265,7 @@ function Atlas() {
             onChange={(fromBce, toBce) => setFilters((f) => ({ ...f, fromBce, toBce }))}
           />
         </div>
-        <div className={`order-1 lg:order-2 ${selected && isMobile ? "hidden" : ""}`}>
+        <div className="order-1 hidden md:block lg:order-2">
           <Legend />
         </div>
       </div>
