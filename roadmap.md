@@ -1,4 +1,5 @@
 # Current tasks
+- [ ] Make density information dark and readable on a white tooltip; verify desktop and mobile.
 - [x] Add and verify an interactive local SVG map fallback, retaining the records list.
 - [x] Handle blocked WebGL without crashing the atlas and verify record selection in the fallback.
 - [x] Keep full citations on shareable pages only; remove atlas popup and drawer citations.
