@@ -6,7 +6,7 @@ browsers, About page. Recorded in CHANGELOG.md and package.json version
 0.1.0.
 
 # Current tasks
-- [ ] Remove desktop legend content duplicated by atlas filters; retain the path key and interpretation notes.
+- [x] Remove desktop legend content duplicated by atlas filters; retain the path key and interpretation notes.
 - [x] Hide search by default on every screen until the atlas panel is expanded.
 - [x] P0: Add separate range/history modes, elapsed-time playback, scrubbing, speeds and chronology tests.
 - [x] P1: Add restrained marker and assertion transitions to both maps; verify desktop, tablet and reduced motion.
