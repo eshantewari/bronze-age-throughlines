@@ -342,11 +342,6 @@ export function Legend() {
             <p className="flex items-center gap-2"><span className="inline-block h-2.5 w-6 rounded-full bg-type-culture/40 blur-[1px]" /> Contact / interaction (undirected)</p>
             <p className="flex items-center gap-2"><span className="inline-block w-6 border-t border-muted-foreground/70" /> Relationship (not movement)</p>
           </div>
-          <p className="leading-relaxed text-muted-foreground">
-            Points are approximate regional anchors, not borders. Archaeological cultures, languages,
-            populations and societies are distinct constructs — visual proximity does not imply identity.
-            Contact indicates evidence of interaction; it does not imply migration or directional influence.
-          </p>
         </div>
       )}
     </div>
