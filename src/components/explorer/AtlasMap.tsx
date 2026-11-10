@@ -232,7 +232,7 @@ export default function AtlasMap({
             7, ["*", ["+", ["get", "visual_weight"], 1.2], 2.2],
           ],
           "circle-opacity": 0.4,
-          "circle-blur": 0.35,
+          "circle-blur": 0.1,
         },
       });
       const densityPopup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, className: "tl-popup", offset: 10 });
