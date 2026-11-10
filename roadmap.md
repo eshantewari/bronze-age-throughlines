@@ -8,7 +8,8 @@ browsers, About page. Recorded in CHANGELOG.md and package.json version
 # Current tasks
 - [x] P0: Add separate range/history modes, elapsed-time playback, scrubbing, speeds and chronology tests.
 - [x] P1: Add restrained marker and assertion transitions to both maps; verify desktop, tablet and reduced motion.
-- P2 camera controls and P3 visual polish are deferred to a later request.
+- [ ] P2: Smooth selection in both maps, reset default view and optional automatic focus without changing timeline or zoom on selection.
+- [ ] P3: Refine playback display, add keyboard controls and a dismissible first-use hint; verify desktop, tablet, mobile and reduced motion.
 
 # Done
 - [x] Make density information dark and readable on a white tooltip; verify desktop and mobile.
