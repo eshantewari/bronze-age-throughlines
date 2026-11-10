@@ -60,10 +60,7 @@ export function ControlPanel({
   onLayersChange: (l: LayerVisibility) => void;
   densityYear?: number | null;
 }) {
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    if (window.innerWidth < 768) setOpen(false);
-  }, []);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (selectedId && window.innerWidth < 768) setOpen(false);
   }, [selectedId]);
@@ -87,7 +84,7 @@ export function ControlPanel({
         </Button>
       </div>
 
-      <div className={cn("px-4 pb-3", !open && "hidden md:block")}>
+      <div className={cn("px-4 pb-3", !open && "hidden")}>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -338,26 +335,6 @@ export function Legend() {
       </p>
       {open && (
         <div className="space-y-3 border-t border-border px-3 py-3">
-          <ul className="space-y-1">
-            {ENTITY_TYPES.map((t) => (
-              <li key={t} className="flex items-center gap-2">
-                <TypeGlyph type={t} /> {ENTITY_TYPE_LABEL[t]}
-              </li>
-            ))}
-          </ul>
-          <div>
-            <p className="mb-1 text-muted-foreground">Evidence shown by opacity</p>
-            <div className="flex items-center gap-3">
-              {(["green", "yellow", "red"] as const).map((v) => (
-                <span key={v} className="flex items-center gap-1.5">
-                  <span className="tl-mark pointer-events-none !h-4 !w-4" data-type="society" data-evidence={v}>
-                    <span className="tl-mark-shape" />
-                  </span>
-                  {v === "green" ? "Strong" : v === "yellow" ? "Debated" : "Weak"}
-                </span>
-              ))}
-            </div>
-          </div>
           <div className="space-y-1">
             <p className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full bg-type-society/60" /> Population-linked expansion</p>
             <p className="flex items-center gap-2"><span className="inline-block w-6 border-t-2 border-dotted border-foreground/70" /> Cultural spread (not migration)</p>
