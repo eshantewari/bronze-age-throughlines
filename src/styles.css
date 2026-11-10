@@ -79,6 +79,8 @@
   --color-umbrella: var(--umbrella);
   --color-umbrella-soft: var(--umbrella-soft);
   --color-glass: var(--glass);
+  --color-atlas-info-surface: var(--atlas-info-surface);
+  --color-atlas-info-ink: var(--atlas-info-ink);
   --color-type-society: var(--type-society);
   --color-type-population: var(--type-population);
   --color-type-culture: var(--type-culture);
@@ -138,6 +140,8 @@
   --type-language: oklch(0.53 0.15 300);
   --type-umbrella: oklch(0.57 0.12 85);
   --glass: oklch(1 0 0 / 0.97);
+  --atlas-info-surface: oklch(1 0 0);
+  --atlas-info-ink: oklch(0.32 0.025 80);
   --map-land: oklch(0.985 0.002 250);
   --map-water: oklch(0.94 0.014 230);
   --map-earth: oklch(0.91 0.008 150);
