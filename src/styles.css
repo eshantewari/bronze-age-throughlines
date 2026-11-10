@@ -195,7 +195,7 @@
 .svg-atlas-land { fill: var(--map-land); stroke: var(--map-border); stroke-width: 0.5; }
 .svg-atlas-contact { fill: none; stroke: var(--map-contact); stroke-width: 12; stroke-linecap: round; }
 .svg-atlas-relationship { fill: none; stroke: var(--map-relationship); stroke-width: 1.5; stroke-dasharray: 5 4; }
-.svg-atlas-density { fill: var(--map-density); opacity: 0.3; }
+.svg-atlas-density { fill: var(--map-density); opacity: 0.5; }
 .svg-atlas-movement { color: var(--map-movement-none); }
 .svg-atlas-movement[data-evidence="green"] { color: var(--map-movement-strong); }
 .svg-atlas-movement[data-evidence="yellow"] { color: var(--map-movement-debated); }
