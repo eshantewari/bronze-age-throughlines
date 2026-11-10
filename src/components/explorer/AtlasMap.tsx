@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useAtlasPresence, ATLAS_FADE_MS } from "@/hooks/use-atlas-presence";
+import { ATLAS_BOUNDS, CAMERA_DURATION_MS, shouldFocusSelection } from "@/lib/atlas-camera";
 import { DENSITY_RADIUS_SCALE } from "@/lib/density-scale";
 import {
   ENTITY_TYPE_LABEL,
@@ -18,6 +19,8 @@ import {
 interface Props {
   onUnavailable: () => void;
   reducedMotion: boolean;
+  autoFocus: boolean;
+  resetView: number;
   entities: Entity[];
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -102,17 +105,14 @@ const STYLE_PAINT: Record<string, { width: number; blur: number; alpha: number }
 type Feature = any;
 const EMPTY: { type: "FeatureCollection"; features: Feature[] } = { type: "FeatureCollection", features: [] };
 
-const INITIAL_BOUNDS: [[number, number], [number, number]] = [
-  [0, 22],
-  [145, 52],
-];
+const INITIAL_BOUNDS = ATLAS_BOUNDS;
 /** Below this zoom, co-located entities collapse into a countable cluster dot. */
 const CLUSTER_ZOOM = 3.4;
 /** Fan radius grows with group size so fanned marks stay separable. */
 const fanRadius = (n: number) => Math.min(14 + n * 5, 56);
 
 function escape(s: string) {
-  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 }
 
 function tune(map: mapboxgl.Map) {
@@ -152,6 +152,8 @@ function tune(map: mapboxgl.Map) {
 export default function AtlasMap({
   onUnavailable,
   reducedMotion,
+  autoFocus,
+  resetView,
   entities,
   selectedId,
   onSelect,
@@ -735,8 +737,9 @@ export default function AtlasMap({
     if (!map || !ready || !selectedId) {
       return;
     }
-    if (pannedSelectionRef.current === selectedId) return;
+    const previous = pannedSelectionRef.current;
     pannedSelectionRef.current = selectedId;
+    if (!shouldFocusSelection(previous, selectedId, autoFocus)) return;
     const e = entities.find((x) => x.id === selectedId);
     const clicked = clickedAnchorRef.current?.id === selectedId ? clickedAnchorRef.current : null;
     const anchor = clicked?.anchor ?? (e ? entityAnchor(e) : null);
@@ -755,13 +758,26 @@ export default function AtlasMap({
       padding: { top: 0, left: 0, right: 0, bottom: 0 },
       retainPadding: false,
       offset: [(leftInset - rightInset) / 2 - (clicked?.offset[0] ?? 0), (measuredTop - measuredBottom - 24) / 2 - (clicked?.offset[1] ?? 0)],
-      duration: reducedMotion ? 0 : 600,
+      duration: reducedMotion ? 0 : CAMERA_DURATION_MS,
         });
       });
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- insets/entities intentionally excluded: only re-pan on a new selection
   }, [ready, selectedId]);
+
+  const lastReset = useRef(resetView);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || lastReset.current === resetView) return;
+    lastReset.current = resetView;
+    hoverPopupRef.current?.remove();
+    assertionPopupRef.current?.remove();
+    map.stop();
+    map.fitBounds(ATLAS_BOUNDS, { padding: { top: topInset, left: leftInset, right: rightInset, bottom: bottomInset }, retainPadding: false, duration: reducedMotion ? 0 : CAMERA_DURATION_MS });
+    // Reset is an explicit command; timeline and selection never trigger it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, resetView]);
 
   return (
     <div className="absolute inset-0">
