@@ -123,7 +123,7 @@ export function ControlPanel({
                   <Info className="h-3.5 w-3.5" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="atlas-panel max-w-[260px] border border-border bg-popover text-popover-foreground">
+              <TooltipContent side="bottom" className="atlas-panel max-w-[260px] border border-border bg-glass text-foreground shadow-atlas-panel">
                 <p className="font-medium">HYDE 3.2.1{densityYear != null ? ` · ${densityYear} BCE snapshot` : ""}</p>
                 <p className="mt-1 leading-relaxed">Estimated population density, not a census. Uses the nearest available snapshot (3000, 2000 or 1000 BCE), without interpolation. Independent of the cultures and languages shown on the map.</p>
               </TooltipContent>
