@@ -254,18 +254,18 @@ function Atlas() {
 
       <div
         ref={timelineRef}
-        className={`pointer-events-none absolute inset-x-4 z-30 flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end flex`}
+        className={`pointer-events-none absolute inset-x-4 z-30 flex-col items-start gap-2 transition-[right] duration-300 lg:flex-row lg:items-end flex`}
         data-testid="timeline-panel"
         style={{ right: selected && !isMobile ? 456 : 16, bottom: selected && isMobile ? panelInsets.bottom + 8 : 16 }}
       >
-        <div className="order-2 w-full flex-1 sm:order-1">
+        <div className="order-2 min-w-0 w-full flex-1 lg:order-1">
           <HistoryTimeline playback={playback}
             from={filters.fromBce ?? TIMELINE_MIN_BCE}
             to={filters.toBce ?? TIMELINE_MAX_BCE}
             onChange={(fromBce, toBce) => setFilters((f) => ({ ...f, fromBce, toBce }))}
           />
         </div>
-        <div className={`order-1 sm:order-2 ${selected && isMobile ? "hidden" : ""}`}>
+        <div className={`order-1 lg:order-2 ${selected && isMobile ? "hidden" : ""}`}>
           <Legend />
         </div>
       </div>
