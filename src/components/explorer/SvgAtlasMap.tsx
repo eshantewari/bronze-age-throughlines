@@ -91,7 +91,7 @@ export default function SvgAtlasMap(props: Props) {
     // The same bundled snapshot is used in isolated browsers without a third-party host.
     const filename = densityUrl.split("/").pop();
     if (!filename || !/^population_density_\d+bce\.geojson$/.test(filename)) { setDensityFailed(true); return; }
-    fetch(`/density/${filename}`, { signal: abort.signal }).then((r) => {
+    fetch(`/density/${filename}`, { signal: abort.signal, cache: "no-cache" }).then((r) => {
       if (!r.ok) throw new Error("Density unavailable");
       return r.json();
     }).then((data) => setDensity(data.features)).catch(() => { if (!abort.signal.aborted) setDensityFailed(true); });
