@@ -27,7 +27,7 @@ export function HistoryTimeline({ playback, from, to, onChange }: {
         </div>
         <div className="history-date"><p className="whitespace-nowrap font-serif text-3xl leading-none text-foreground tabular-nums sm:text-4xl" data-testid="history-year">{playback.year} <span className="font-sans text-xs text-muted-foreground">BCE</span></p><p className="mt-1 text-[10px] text-muted-foreground">{playback.playing ? "Playing" : playback.year === HISTORY_END ? "Complete" : "Paused"}</p></div>
         <Select value={String(playback.speed)} onValueChange={value => { const speed = HISTORY_SPEEDS.find(s => String(s) === value); if (speed !== undefined) playback.changeSpeed(speed); }}>
-          <SelectTrigger aria-label="Playback speed" className="h-8 w-[72px] shrink-0 px-2 text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Playback speed" className="history-speed h-8 w-[72px] shrink-0 px-2 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>{HISTORY_SPEEDS.map(speed => <SelectItem key={speed} value={String(speed)}>{speed}×</SelectItem>)}</SelectContent>
         </Select>
       </div>
