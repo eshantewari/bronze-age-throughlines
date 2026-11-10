@@ -231,6 +231,7 @@ function Atlas() {
           typeCounts={typeCounts}
           layers={layers}
           onLayersChange={setLayers}
+          densityYear={densitySnap?.year_bce ?? null}
         />
       </div>
 
@@ -247,7 +248,7 @@ function Atlas() {
           />
         </div>
         <div className="order-1 sm:order-2">
-          <Legend densityYear={layers.density ? (densitySnap?.year_bce ?? null) : null} />
+          <Legend />
         </div>
       </div>
 

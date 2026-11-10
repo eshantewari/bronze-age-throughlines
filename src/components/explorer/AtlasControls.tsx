@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
-import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Info, Search, X } from "lucide-react";
 import {
   ENTITY_TYPES,
   ENTITY_TYPE_LABEL,
@@ -15,6 +15,7 @@ import {
   type LayerVisibility,
 } from "@/lib/entities";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export function TypeGlyph({ type }: { type: EntityType }) {
@@ -46,6 +47,7 @@ export function ControlPanel({
   typeCounts,
   layers,
   onLayersChange,
+  densityYear,
 }: {
   selectedId?: string | undefined;
   filters: Filters;
@@ -56,6 +58,7 @@ export function ControlPanel({
   typeCounts: Record<EntityType, number>;
   layers: LayerVisibility;
   onLayersChange: (l: LayerVisibility) => void;
+  densityYear?: number | null;
 }) {
   const [open, setOpen] = useState(true);
   useEffect(() => {
@@ -105,6 +108,29 @@ export function ControlPanel({
           )}
         </div>
       </div>
+
+      {layers.density && (
+        <div aria-label="Population density scale" className="flex items-center gap-2 border-t border-border px-4 py-1.5 text-[11px] text-muted-foreground">
+          <span>Sparse</span>
+          <span className="tl-density-dot inline-block h-1 w-1 rounded-full opacity-30" />
+          <span className="tl-density-dot inline-block h-1.5 w-1.5 rounded-full opacity-60" />
+          <span className="tl-density-dot inline-block h-2 w-2 rounded-full" />
+          <span>Dense</span>
+          <TooltipProvider delayDuration={150}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="About population density" className="ml-auto h-7 w-7 text-muted-foreground">
+                  <Info className="h-3.5 w-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-[260px] border border-border bg-atlas-info-surface text-atlas-info-ink shadow-atlas-panel">
+                <p className="font-medium">HYDE 3.2.1{densityYear != null ? ` · ${densityYear} BCE snapshot` : ""}</p>
+                <p className="mt-1 leading-relaxed">Estimated population density, not a census. Uses the nearest available snapshot (3000, 2000 or 1000 BCE), without interpolation. Independent of the cultures and languages shown on the map.</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+      )}
 
       {open && (
         <div className="space-y-4 border-t border-border px-4 py-3.5">
@@ -293,7 +319,7 @@ export function Timeline({
   );
 }
 
-export function Legend({ densityYear }: { densityYear?: number | null }) {
+export function Legend() {
   const [open, setOpen] = useState(false);
   return (
     <div className="atlas-panel pointer-events-auto max-w-[260px] rounded-md border border-border bg-glass text-xs shadow-atlas-panel backdrop-blur-md">
@@ -307,26 +333,6 @@ export function Legend({ densityYear }: { densityYear?: number | null }) {
       <p className="border-t border-border px-3 py-2 leading-snug text-muted-foreground">
         Movement paths are schematic representations of sourced historical interpretations, not exact routes.
       </p>
-      {densityYear != null && (
-        <div className="space-y-1.5 border-t border-border px-3 py-2">
-          <p className="flex items-center gap-2">
-            <span className="tl-density-dot inline-block h-2 w-2 rounded-full" />
-            Estimated population density · HYDE 3.2.1 · {densityYear} BCE snapshot
-          </p>
-          <p className="flex items-center gap-1.5 text-muted-foreground">
-            sparse
-            <span className="tl-density-dot inline-block h-1 w-1 rounded-full opacity-30" />
-            <span className="tl-density-dot inline-block h-1.5 w-1.5 rounded-full opacity-60" />
-            <span className="tl-density-dot inline-block h-2 w-2 rounded-full" />
-            dense
-          </p>
-          <p className="leading-snug text-muted-foreground">
-            Population density is a model-based reconstruction, not a census. It represents approximate
-            total human settlement density and is independent of the cultural and linguistic identities
-            shown on the map.
-          </p>
-        </div>
-      )}
       {open && (
         <div className="space-y-3 border-t border-border px-3 py-3">
           <ul className="space-y-1">
