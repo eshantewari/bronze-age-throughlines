@@ -221,12 +221,15 @@ export default function AtlasMap({
         type: "circle",
         source: "density",
         layout: { visibility: "none" },
+        // Skip effectively empty cells so a minimum dot size doesn't paint deserts.
+        filter: [">=", ["get", "population_density"], 0.1],
         paint: {
           "circle-color": themeColor("--map-density"),
+          // Floor keeps sparse-but-settled regions (e.g. Korea, Japan) visible.
           "circle-radius": [
             "interpolate", ["linear"], ["zoom"],
-            1.5, ["*", ["get", "visual_weight"], 0.45],
-            7, ["*", ["get", "visual_weight"], 2.2],
+            1.5, ["max", 0.8, ["*", ["get", "visual_weight"], 0.45]],
+            7, ["max", 2.5, ["*", ["get", "visual_weight"], 2.2]],
           ],
           "circle-opacity": 0.3,
           "circle-blur": 0.35,
