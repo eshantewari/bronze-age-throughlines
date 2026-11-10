@@ -7,6 +7,7 @@ import land from "@/data/atlas-land.json";
 import { Button } from "@/components/ui/button";
 import { entityAnchor, formatBce, EVIDENCE_LABEL, type Entity, type Movement, type ContactView, type RelationshipView, type LayerVisibility } from "@/lib/entities";
 import { groupAtlasAnchors, schematicCurve, selectionTransform } from "@/lib/svg-atlas";
+import { scaledDensityRadius } from "@/lib/density-scale";
 
 interface Props {
   entities: Entity[]; allEntities: Entity[]; selectedId: string | null;
@@ -107,7 +108,7 @@ export default function SvgAtlasMap(props: Props) {
       <g transform={transform.toString()}><path d={landPath} className="svg-atlas-land" vectorEffect="non-scaling-stroke" /></g>
       {layers.density && <g aria-label="Estimated population density">{density.filter((c) => c.properties.population_density >= 0.1).map((cell, i) => {
         const p = point(cell.geometry.coordinates);
-        return <circle key={i} cx={p[0]} cy={p[1]} r={Math.min(18, (cell.properties.visual_weight + 1.8) * transform.k)} className="svg-atlas-density"><title>{cell.properties.population_density} people/km² · {cell.properties.year_bce} BCE · HYDE 3.2.1 model</title></circle>;
+        return <circle key={i} cx={p[0]} cy={p[1]} r={scaledDensityRadius(Math.min(18, (cell.properties.visual_weight + 1.8) * transform.k))} className="svg-atlas-density"><title>{cell.properties.population_density} people/km² · {cell.properties.year_bce} BCE · HYDE 3.2.1 model</title></circle>;
       })}</g>}
       {layers.contacts && <g aria-label="Contact corridors">{contacts.map((c) => {
         const a = entityPoint(c.a.id), b = entityPoint(c.b.id);

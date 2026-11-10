@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { DENSITY_RADIUS_SCALE } from "@/lib/density-scale";
 import {
   ENTITY_TYPE_LABEL,
   EVIDENCE_LABEL,
@@ -225,11 +226,11 @@ export default function AtlasMap({
         filter: [">=", ["get", "population_density"], 0.1],
         paint: {
           "circle-color": themeColor("--map-density"),
-          // Floor keeps sparse-but-settled regions (e.g. Korea, Japan) visible.
+          // Reduce area tenfold without changing the underlying HYDE estimates.
           "circle-radius": [
             "interpolate", ["linear"], ["zoom"],
-            1.5, ["*", ["+", ["get", "visual_weight"], 1.8], 0.9],
-            7, ["*", ["+", ["get", "visual_weight"], 1.8], 2.6],
+            1.5, ["*", ["+", ["get", "visual_weight"], 1.8], 0.9 * DENSITY_RADIUS_SCALE],
+            7, ["*", ["+", ["get", "visual_weight"], 1.8], 2.6 * DENSITY_RADIUS_SCALE],
           ],
           "circle-opacity": 0.55,
           "circle-blur": 0.1,
