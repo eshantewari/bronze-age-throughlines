@@ -353,8 +353,9 @@ body { letter-spacing: 0; }
 .history-date { min-width: 0; text-align: center; }
 .history-timeline button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @container (max-width: 480px) {
-  .history-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
-  .history-date { grid-column: 1 / -1; grid-row: 1; text-align: left; }
+  .history-toolbar { grid-template-columns: auto minmax(0, 1fr); }
+  .history-date { grid-column: 2; grid-row: 1; text-align: left; }
+  .history-speed { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
 }
 [class*="tracking-"] { letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) {
