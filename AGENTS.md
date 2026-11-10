@@ -44,3 +44,5 @@ use the editor.
 - Keep atlas selection intent in the URL and derive its active visibility through the pure atlas-selection helper, so timeline changes temporarily hide details without forgetting the selection; explicit dismissal clears the intent.
 - The population-density backdrop is a model-based HYDE layer below every other map layer: it snaps to the nearest real snapshot year (never interpolates), is never filtered by selection, and is never attributed to an ontology entity.
 - Both map renderers use the shared density-scale module for population-to-dot scaling so presentation changes remain consistent without altering source estimates.
+- History playback uses an elapsed-time animation-frame clock separate from saved range filters; shared BCE overlap rules retain incomplete spans only at their recorded date, avoiding invented lifespans.
+- Animate atlas membership changes through shared presence state and retained Mapbox markers, not map reconstruction; assertion paths use opacity fades rather than geographically misleading travel animation.

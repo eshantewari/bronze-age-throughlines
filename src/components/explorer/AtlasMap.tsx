@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { useAtlasPresence, ATLAS_FADE_MS } from "@/hooks/use-atlas-presence";
 import { DENSITY_RADIUS_SCALE } from "@/lib/density-scale";
 import {
   ENTITY_TYPE_LABEL,
@@ -16,6 +17,7 @@ import {
 
 interface Props {
   onUnavailable: () => void;
+  reducedMotion: boolean;
   entities: Entity[];
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -149,6 +151,7 @@ function tune(map: mapboxgl.Map) {
 
 export default function AtlasMap({
   onUnavailable,
+  reducedMotion,
   entities,
   selectedId,
   onSelect,
@@ -163,6 +166,10 @@ export default function AtlasMap({
   layers,
   densityUrl,
 }: Props) {
+  const movementPresence = useAtlasPresence(movements, reducedMotion);
+  const contactPresence = useAtlasPresence(contacts, reducedMotion);
+  const relationshipPresence = useAtlasPresence(relationships, reducedMotion);
+  const entityMembership = entities.map(e => e.id).join("|");
   const [ready, setReady] = useState(false);
   const [zoomedIn, setZoomedIn] = useState(false);
   const dataRef = useRef({ movements, relationships, contacts });
@@ -306,7 +313,7 @@ export default function AtlasMap({
         type: "line",
         source: "rels",
         layout: { "line-cap": "round" },
-        paint: { "line-color": themeColor("--map-relationship"), "line-width": 1.3, "line-opacity": 0.75 },
+        paint: { "line-color": themeColor("--map-relationship"), "line-width": 1.3, "line-opacity": ["*", 0.75, ["get", "fade"]] },
       });
       map.addLayer({
         id: "rel-hit",
@@ -422,8 +429,24 @@ export default function AtlasMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    markers.current.forEach((m) => m.marker.remove());
+    const previous = new Map(markers.current.map(m => [m.el.dataset["markerKey"], m]));
     markers.current = [];
+    const retainMarker = (key: string, entityId: string, el: HTMLElement, anchor: LngLat, offset: [number, number] = [0, 0]) => {
+      const existing = previous.get(key);
+      if (existing) {
+        previous.delete(key);
+        existing.marker.setOffset(offset);
+        markers.current.push(existing);
+        return;
+      }
+      el.dataset["markerKey"] = key;
+      const marker = new mapboxgl.Marker({ element: el, offset }).setLngLat(anchor).addTo(map);
+      markers.current.push({ entityId, marker, el });
+      if (!reducedMotion && !key.startsWith("cluster:")) {
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ATLAS_FADE_MS });
+        el.querySelector(".tl-mark-shape")?.animate([{ scale: "0.85" }, { scale: "1" }], { duration: ATLAS_FADE_MS });
+      }
+    };
 
     const byPlace = new Map<string, { entity: Entity; lat: number; lon: number }[]>();
     for (const e of entities)
@@ -435,16 +458,18 @@ export default function AtlasMap({
     const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "tl-popup" });
     hoverPopupRef.current = popup;
 
-    for (const group of byPlace.values()) {
+    for (const [placeId, group] of byPlace) {
       const n = group.length;
-      const { lat, lon } = group[0]!;
+      const first = group[0];
+      if (!first) continue;
+      const { lat, lon } = first;
 
       if (!zoomedIn && n > 1) {
         const el = document.createElement("button");
         el.type = "button";
         el.className = "tl-cluster";
         el.textContent = String(n);
-        el.setAttribute("aria-label", `${n} entities at ${group[0]!.entity.places.find((p) => p.lat !== null)?.place_name ?? "this region"} — zoom in to explore`);
+        el.setAttribute("aria-label", `${n} entities at ${first.entity.places.find((p) => p.lat !== null)?.place_name ?? "this region"} — zoom in to explore`);
         el.addEventListener("mouseenter", () => {
           popup
             .setLngLat([lon, lat])
@@ -462,8 +487,8 @@ export default function AtlasMap({
           popup.remove();
           map.easeTo({ center: [lon, lat], zoom: CLUSTER_ZOOM + 0.75, duration: 600 });
         });
-        const marker = new mapboxgl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
-        markers.current.push({ entityId: `cluster:${group.map((g) => g.entity.id).join(",")}`, marker, el });
+        const key = `cluster:${placeId}:${group.map(g => g.entity.id).join(",")}`;
+        retainMarker(key, `cluster:${group.map(g => g.entity.id).join(",")}`, el, [lon, lat]);
         continue;
       }
 
@@ -502,14 +527,24 @@ export default function AtlasMap({
           clickedAnchorRef.current = { id: entity.id, anchor: [lon, lat], offset };
           onSelectRef.current(entity.id);
         });
-        const marker = new mapboxgl.Marker({ element: el, offset }).setLngLat([lon, lat]).addTo(map);
-        markers.current.push({ entityId: entity.id, marker, el });
+        retainMarker(`${placeId}:${entity.id}`, entity.id, el, [lon, lat], offset);
       });
     }
-    return () => {
-      popup.remove();
-    };
-  }, [entities, zoomedIn]);
+    for (const { marker, el } of previous.values()) {
+      // Exiting records are immediately non-interactive and never regain eligibility.
+      el.style.pointerEvents = "none";
+      el.setAttribute("aria-hidden", "true");
+      el.setAttribute("tabindex", "-1");
+      if (reducedMotion || el.classList.contains("tl-cluster")) marker.remove();
+      else {
+        const animation = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ATLAS_FADE_MS, fill: "forwards" });
+        animation.onfinish = () => marker.remove();
+      }
+    }
+    return () => { popup.remove(); };
+    // Stable marker identities survive ordinary clock updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entityMembership, zoomedIn, reducedMotion]);
 
   // Selection styling: selected + directly related entities stay bright; a label
   // chip names the selection since most marks are unlabeled by default.
@@ -555,17 +590,17 @@ export default function AtlasMap({
     const a = sel ? entityAnchor(sel) : null;
     const features: Feature[] = [];
     if (a)
-      for (const r of relationships) {
+      for (const { item: r, opacity: fade } of relationshipPresence) {
         const o = allEntities.find((e) => e.id === r.other.id);
         const b = o ? entityAnchor(o) : null;
         if (!b) continue;
         const same = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 0.01;
         // Co-located anchors (e.g. umbrella → member at one region): draw a small loop-free tick instead of nothing.
         const coords = same ? curve(a, [b[0] + 1.2, b[1] + 0.8], 0.3) : curve(a, b, 0.12);
-        features.push({ type: "Feature", properties: { id: r.id }, geometry: { type: "LineString", coordinates: coords } });
+        features.push({ type: "Feature", properties: { id: r.id, fade }, geometry: { type: "LineString", coordinates: coords } });
       }
     (map.getSource("rels") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
-  }, [ready, relationships, selectedId, allEntities]);
+  }, [ready, relationshipPresence, selectedId, allEntities]);
 
   // Contact corridors within the timeline window. Undirected: no arrowheads.
   useEffect(() => {
@@ -573,7 +608,7 @@ export default function AtlasMap({
     if (!map || !ready) return;
     const BAND_BASE: Record<string, number> = { green: 0.3, yellow: 0.18, red: 0.1, none: 0.14 };
     const features: Feature[] = [];
-    for (const c of contacts) {
+    for (const { item: c, opacity: fade } of contactPresence) {
       const ea = allEntities.find((e) => e.id === c.a.id);
       const eb = allEntities.find((e) => e.id === c.b.id);
       const a = ea ? entityAnchor(ea) : null;
@@ -583,7 +618,7 @@ export default function AtlasMap({
       // Close endpoints read as a shared contact zone; far ones as a narrower corridor.
       const bandWidth = Math.min(22, Math.max(10, 26 - dist * 0.35));
       const conf = c.provenance_confidence === "low" ? 0.55 : c.provenance_confidence === "medium" ? 0.8 : 1;
-      let opacity = BAND_BASE[c.evidence_quality ?? "none"]! * conf;
+      let opacity = (BAND_BASE[c.evidence_quality ?? "none"] ?? 0.14) * conf;
       if (selectedId) {
         const involved = c.a.id === selectedId || c.b.id === selectedId;
         opacity = involved ? Math.min(0.45, opacity * 1.5) : opacity * 0.25;
@@ -594,14 +629,14 @@ export default function AtlasMap({
           id: c.id,
           family: c.family,
           bandWidth,
-          bandOpacity: opacity,
-          coreOpacity: Math.min(0.6, opacity * 2.2),
+          bandOpacity: opacity * fade,
+          coreOpacity: Math.min(0.6, opacity * 2.2) * fade,
         },
         geometry: { type: "LineString", coordinates: curve(a, b, 0.1) },
       });
     }
     (map.getSource("contacts") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features } as Feature);
-  }, [ready, contacts, selectedId, allEntities]);
+  }, [ready, contactPresence, selectedId, allEntities]);
 
   // Density backdrop: at most one snapshot loaded at a time, swapped when the
   // timeline moves to a different snapshot year. Never filtered by selection.
@@ -655,16 +690,16 @@ export default function AtlasMap({
     if (!map || !ready) return;
     const lines: Feature[] = [];
     const headPaths: { pts: LngLat[]; size: number; color: string; opacity: number }[] = [];
-    for (const m of movements) {
+    for (const { item: m, opacity: fade } of movementPresence) {
       if (!m.origin || !m.destination || m.origin.lat === null || m.origin.lon === null || m.destination.lat === null || m.destination.lon === null)
         continue;
       const a: LngLat = [m.origin.lon, m.origin.lat];
       const b: LngLat = [m.destination.lon, m.destination.lat];
       const pts = curve(a, b, 0.15);
-      const p = STYLE_PAINT[m.style] ?? STYLE_PAINT["dashed_arrow"]!;
+      const p = STYLE_PAINT[m.style] ?? STYLE_PAINT["dashed_arrow"] ?? { width: 3, blur: 0, alpha: 0.75 };
       const ev = m.evidence_quality ?? "none";
       const dim = !!selectedId && m.entity_id !== selectedId ? 0.3 : 1;
-      const opacity = p.alpha * EVIDENCE_ALPHA[ev]! * dim;
+      const opacity = p.alpha * (EVIDENCE_ALPHA[ev] ?? 0.5) * dim * fade;
       const color = themeColor(EVIDENCE_COLOR_TOKEN[ev] ?? "--map-movement-none");
       lines.push({
         type: "Feature",
@@ -689,7 +724,7 @@ export default function AtlasMap({
       map.off("zoom", syncHeads);
       map.off("resize", syncHeads);
     };
-  }, [ready, movements, selectedId]);
+  }, [ready, movementPresence, selectedId]);
 
   // Pan into the unobscured map area without changing the user's zoom — only
   // when the selection itself changes, so timeline/filter updates never drag
@@ -698,7 +733,6 @@ export default function AtlasMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !selectedId) {
-      pannedSelectionRef.current = null;
       return;
     }
     if (pannedSelectionRef.current === selectedId) return;
@@ -713,7 +747,7 @@ export default function AtlasMap({
       padding: { top: 0, left: 0, right: 0, bottom: 0 },
       retainPadding: false,
       offset: [(leftInset - rightInset) / 2 - (clicked?.offset[0] ?? 0), (topInset - bottomInset - 24) / 2 - (clicked?.offset[1] ?? 0)],
-      duration: 600,
+      duration: reducedMotion ? 0 : 600,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- insets/entities intentionally excluded: only re-pan on a new selection
   }, [ready, selectedId]);
