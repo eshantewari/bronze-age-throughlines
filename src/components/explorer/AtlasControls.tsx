@@ -257,16 +257,18 @@ export function Timeline({
   from,
   to,
   onChange,
+  embedded = false,
 }: {
   from: number;
   to: number;
   onChange: (from: number, to: number) => void;
+  embedded?: boolean;
 }) {
   const span = TIMELINE_MIN_BCE - TIMELINE_MAX_BCE;
   const pos = (bce: number) => `${((TIMELINE_MIN_BCE - bce) / span) * 100}%`;
   const full = from === TIMELINE_MIN_BCE && to === TIMELINE_MAX_BCE;
   return (
-    <div className="atlas-panel atlas-timeline pointer-events-auto rounded-md border border-border bg-glass px-5 pb-3 pt-3 shadow-atlas-panel backdrop-blur-md sm:px-7">
+    <div className={cn("atlas-panel atlas-timeline pointer-events-auto px-5 pb-3 pt-3 sm:px-7", !embedded && "rounded-md border border-border bg-glass shadow-atlas-panel backdrop-blur-md")}>
       <div className="mb-2 flex items-baseline justify-between gap-4">
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Time window</p>
         <p className="font-serif text-lg tabular-nums leading-none sm:text-xl" data-testid="timeline-range">

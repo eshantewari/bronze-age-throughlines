@@ -21,7 +21,9 @@ import {
   type LayerVisibility,
 } from "@/lib/entities";
 import { EntityDetail } from "@/components/explorer/EntityDetail";
-import { ControlPanel, Legend, Timeline } from "@/components/explorer/AtlasControls";
+import { ControlPanel, Legend } from "@/components/explorer/AtlasControls";
+import { HistoryTimeline } from "@/components/explorer/HistoryTimeline";
+import { useHistoryPlayback } from "@/hooks/use-history-playback";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { activeAtlasSelection } from "@/lib/atlas-selection";
@@ -81,13 +83,17 @@ function Atlas() {
     toBce: TIMELINE_MAX_BCE,
   });
   const { entity: rememberedId } = Route.useSearch();
+  const playback = useHistoryPlayback();
+  const effectiveFilters = useMemo(() => playback.mode === "history"
+    ? { ...filters, fromBce: playback.year, toBce: playback.year } : filters,
+    [filters, playback.mode, playback.year]);
   // The URL remembers selection intent even while its entity is outside the timeline.
   const inWindow = useMemo(
     () =>
       new Set(
-        filterEntities(entities, { ...EMPTY_FILTERS, fromBce: filters.fromBce, toBce: filters.toBce }).map((e) => e.id),
+        filterEntities(entities, { ...EMPTY_FILTERS, fromBce: effectiveFilters.fromBce, toBce: effectiveFilters.toBce }).map((e) => e.id),
       ),
-    [entities, filters.fromBce, filters.toBce],
+    [entities, effectiveFilters.fromBce, effectiveFilters.toBce],
   );
   const selectedId = activeAtlasSelection(rememberedId, inWindow);
   const navigate = useNavigate({ from: "/" });
@@ -112,39 +118,39 @@ function Atlas() {
     measure();
     return () => observer.disconnect();
   }, [selectedId, isMobile]);
-  const visible = useMemo(() => filterEntities(entities, filters), [entities, filters]);
+  const visible = useMemo(() => filterEntities(entities, effectiveFilters), [entities, effectiveFilters]);
   // Per-kind counts reflect every filter except the kind filter itself, so the
   // numbers stay useful while toggling kinds.
   const typeCounts = useMemo(() => {
-    const base = filterEntities(entities, { ...filters, types: [] });
+    const base = filterEntities(entities, { ...effectiveFilters, types: [] });
     const counts = Object.fromEntries(ENTITY_TYPES.map((t) => [t, 0])) as Record<EntityType, number>;
     for (const e of base) counts[e.entity_type] += 1;
     return counts;
-  }, [entities, filters]);
+  }, [entities, effectiveFilters]);
   const selected = entities.find((e) => e.id === selectedId) ?? null;
   const { data: movementData } = useQuery(movementsQuery());
   const { data: contactData } = useQuery(contactsQuery());
-  const { data: relData } = useQuery({ ...relationshipsQuery(selectedId ?? ""), enabled: !!selectedId });
+  const { data: relData } = useQuery({ ...relationshipsQuery(rememberedId ?? ""), enabled: !!rememberedId });
   // Relationship lines only when both ends exist in the current time window.
   const relationships = useMemo(
     () =>
-      selectedId && inWindow.has(selectedId) ? (relData ?? []).filter((r) => inWindow.has(r.other.id)) : [],
-    [selectedId, relData, inWindow],
+      selectedId && inWindow.has(selectedId) ? (relData ?? []).filter((r) => inWindow.has(r.other.id) && overlapsWindow(r.start_year_bce, r.end_year_bce, effectiveFilters.fromBce, effectiveFilters.toBce)) : [],
+    [selectedId, relData, inWindow, effectiveFilters.fromBce, effectiveFilters.toBce],
   );
   const [layers, setLayers] = useState<LayerVisibility>(DEFAULT_LAYERS);
   const { data: densitySnaps } = useQuery(densitySnapshotsQuery());
   // The density backdrop always shows the single nearest real snapshot year.
   const densitySnap = useMemo(
-    () => nearestDensitySnapshot(densitySnaps ?? [], filters.fromBce, filters.toBce),
-    [densitySnaps, filters.fromBce, filters.toBce],
+    () => nearestDensitySnapshot(densitySnaps ?? [], effectiveFilters.fromBce, effectiveFilters.toBce),
+    [densitySnaps, effectiveFilters.fromBce, effectiveFilters.toBce],
   );
   const movements = useMemo(
-    () => (movementData ?? []).filter((m) => overlapsWindow(m.start_year_bce, m.end_year_bce, filters.fromBce, filters.toBce)),
-    [movementData, filters.fromBce, filters.toBce],
+    () => (movementData ?? []).filter((m) => overlapsWindow(m.start_year_bce, m.end_year_bce, effectiveFilters.fromBce, effectiveFilters.toBce)),
+    [movementData, effectiveFilters.fromBce, effectiveFilters.toBce],
   );
   const contacts = useMemo(
-    () => (contactData ?? []).filter((c) => overlapsWindow(c.start_year_bce, c.end_year_bce, filters.fromBce, filters.toBce)),
-    [contactData, filters.fromBce, filters.toBce],
+    () => (contactData ?? []).filter((c) => overlapsWindow(c.start_year_bce, c.end_year_bce, effectiveFilters.fromBce, effectiveFilters.toBce)),
+    [contactData, effectiveFilters.fromBce, effectiveFilters.toBce],
   );
   // Keep the selected entity and its directly related entities on the map even if search/kind
   // filters would hide them — but never outside the time window.
@@ -160,7 +166,7 @@ function Atlas() {
     <div className="relative h-dvh w-full overflow-hidden bg-background">
       {mapUnavailable && !fallbackList ? <ClientOnly fallback={<MapFallback />}>
         <Suspense fallback={<MapFallback />}>
-          <SvgAtlasMap entities={mapped} allEntities={entities} selectedId={selectedId ?? null} onSelect={select}
+          <SvgAtlasMap entities={mapped} allEntities={entities} selectedId={selectedId ?? null} onSelect={select} reducedMotion={playback.reducedMotion}
             movements={movements} relationships={relationships} contacts={contacts} layers={layers}
             densityUrl={layers.density ? (densitySnap?.asset_url ?? null) : null}
             rightInset={selected && !isMobile ? 460 : 0} leftInset={isMobile ? 0 : 320}
@@ -175,13 +181,14 @@ function Atlas() {
         <Suspense fallback={<MapFallback />}>
           <AtlasMap
             onUnavailable={() => setMapUnavailable(true)}
+            reducedMotion={playback.reducedMotion}
             entities={mapped}
             selectedId={selectedId ?? null}
             onSelect={select}
             rightInset={selected && !isMobile ? 460 : 0}
             leftInset={isMobile ? 0 : 320}
             topInset={isMobile ? panelInsets.top : 40}
-            bottomInset={selected && isMobile ? panelInsets.bottom : 140}
+            bottomInset={selected && isMobile ? panelInsets.bottom + timelineInset : timelineInset}
             allEntities={entities}
             movements={movements}
             relationships={relationships}
@@ -237,17 +244,18 @@ function Atlas() {
 
       <div
         ref={timelineRef}
-        className={`pointer-events-none absolute inset-x-4 bottom-4 z-10 flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end ${selectedId && isMobile ? "hidden" : "flex"}`}
-        style={{ right: selected && !isMobile ? 456 : 16 }}
+        className={`pointer-events-none absolute inset-x-4 z-30 flex-col items-start gap-2 transition-[right] duration-300 sm:flex-row sm:items-end flex`}
+        data-testid="timeline-panel"
+        style={{ right: selected && !isMobile ? 456 : 16, bottom: selected && isMobile ? panelInsets.bottom + 8 : 16 }}
       >
         <div className="order-2 w-full flex-1 sm:order-1">
-          <Timeline
+          <HistoryTimeline playback={playback}
             from={filters.fromBce ?? TIMELINE_MIN_BCE}
             to={filters.toBce ?? TIMELINE_MAX_BCE}
             onChange={(fromBce, toBce) => setFilters((f) => ({ ...f, fromBce, toBce }))}
           />
         </div>
-        <div className="order-1 sm:order-2">
+        <div className={`order-1 sm:order-2 ${selected && isMobile ? "hidden" : ""}`}>
           <Legend />
         </div>
       </div>

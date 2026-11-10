@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_FILTERS,
   filterEntities,
+  activeAtYear,
+  filterEntitiesAtYear,
   nearestDensitySnapshot,
   relationshipLabel,
   type DensitySnapshot,
@@ -61,6 +63,33 @@ const yamnaya = base({
   provenance_confidence: "high",
 });
 const all = [linearA, sea, yamnaya];
+
+describe("single-year chronology", () => {
+  it("includes stored start and end boundaries, but not adjacent years", () => {
+    expect(activeAtYear(3300, 2600, 3300)).toBe(true);
+    expect(activeAtYear(3300, 2600, 2600)).toBe(true);
+    expect(activeAtYear(3300, 2600, 3301)).toBe(false);
+    expect(activeAtYear(3300, 2600, 2599)).toBe(false);
+  });
+  it("retains entities beginning before 3300 and ending after 500 BCE", () => {
+    expect(activeAtYear(14000, 300, 3300)).toBe(true);
+    expect(activeAtYear(14000, 300, 500)).toBe(true);
+  });
+  it("never extends missing or undated chronology", () => {
+    expect(activeAtYear(null, null, 1500)).toBe(false);
+    expect(activeAtYear(1500, null, 1500)).toBe(true);
+    expect(activeAtYear(1500, null, 1499)).toBe(false);
+    expect(activeAtYear(null, 1500, 1501)).toBe(false);
+    expect(activeAtYear(500, 3300, 1900)).toBe(false);
+  });
+  it("keeps search, kind, evidence and scope filters in history mode", () => {
+    const entity = base({ ...yamnaya, scope_status: "core" });
+    const filters = { ...EMPTY_FILTERS, search: "Yamnaya", types: ["archaeological_culture" as const], evidence: ["green" as const], scope: ["core" as const] };
+    expect(filterEntitiesAtYear([entity, sea], filters, 3000).map(e => e.id)).toEqual(["A001"]);
+    expect(filterEntitiesAtYear([entity], filters, 2500)).toEqual([]);
+    expect(filterEntitiesAtYear([entity], { ...filters, evidence: ["red"] }, 3000)).toEqual([]);
+  });
+});
 
 describe("filterEntities", () => {
   it("search matches aliases", () => {
