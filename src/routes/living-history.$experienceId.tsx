@@ -22,7 +22,7 @@ export const Route = createFileRoute("/living-history/$experienceId")({
   },
   component: Page,
   notFoundComponent: () => (
-    <div className="living-history min-h-dvh mx-auto max-w-2xl px-6 py-16">
+    <div className="min-h-dvh mx-auto max-w-2xl px-6 py-16">
       <p className="font-serif text-xl">This Living History experience isn't published yet.</p>
       <Link to="/" search={{ entity: undefined }} className="mt-4 inline-block text-sm underline">← Back to Atlas</Link>
     </div>
@@ -34,7 +34,7 @@ function Page() {
   const { data } = useSuspenseQuery(experienceQuery(experienceId));
   if (!data) return null;
   return (
-    <div className="living-history min-h-dvh">
+    <div className="min-h-dvh">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-baseline justify-between gap-2 px-4 py-4 sm:px-6">
           <Link to="/" search={{ entity: data.entity_id }} className="text-sm text-muted-foreground hover:text-foreground">← Back to Atlas</Link>
