@@ -48,3 +48,5 @@ use the editor.
 - Animate atlas membership changes through shared presence state and retained Mapbox markers, not map reconstruction; assertion paths use opacity fades rather than geographically misleading travel animation.
 - Camera controls share default bounds and focus eligibility; explicit reset changes only the camera, disabled focus never replays a selection, and reduced motion uses immediate camera changes in both renderers.
 - Playback shortcuts use the shared playback state and yield to editable fields, focused controls and open dialogs; the first-use hint and focus preference use optional browser storage after hydration.
+- Living History reads only published lh_* rows (RLS on lh_experiences enforces it) and renders only verified HTTPS media and verified assertions via src/lib/living-history.ts, so unreviewed content never reaches visitors.
+- Atlas range, layers, playback and camera persist across SPA navigation through the in-memory src/lib/atlas-snapshot.ts store, because that state is not in the URL.
