@@ -20,7 +20,7 @@ export function ExperienceView({ experience }: { experience: LhExperience }) {
         {/* The stage's aspect matches the image so hotspot percentages map to image content, never letterboxing. */}
         <div className="relative w-full overflow-hidden rounded-md border border-border bg-secondary" style={{ aspectRatio: ratio }}>
           {scene.hero ? (
-            <img src={scene.hero.url} alt={scene.hero.title} className="absolute inset-0 h-full w-full object-fill"
+            <img src={scene.hero.url} alt={scene.hero.title} className="absolute inset-0 h-full w-full object-cover"
               onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth) setRatio(i.naturalWidth / i.naturalHeight); }} />
           ) : (
             <div className="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(135deg,var(--secondary)_0_14px,var(--muted)_14px_28px)] p-6 text-center">
@@ -112,7 +112,7 @@ function MediaCredit({ media }: { media: LhMedia }) {
       © {media.rights_holder} ·{" "}
       {media.license_url ? <a href={media.license_url} target="_blank" rel="noreferrer" className="underline">{media.license_name}</a> : media.license_name}
       {media.object_identifier && <> · {media.object_identifier}</>}
-      {" · "}<a href={media.source_page_url} target="_blank" rel="noreferrer" className="underline">Object page</a>
+      {" · "}<a href={media.source_page_url} target="_blank" rel="noreferrer" className="underline">Source page</a>
     </p>
   );
 }
