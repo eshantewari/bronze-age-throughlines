@@ -177,6 +177,28 @@
   color: var(--foreground);
 }
 
+/* Rustic warm-brown surface for Living History pages, taken from the reconstruction artwork; scoped so the atlas and entity pages keep their own tokens. */
+.living-history {
+  --background: oklch(0.235 0.014 68);
+  --foreground: oklch(0.9 0.03 82);
+  --card: oklch(0.27 0.016 68);
+  --popover: oklch(0.27 0.016 68);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.74 0.11 78);
+  --primary-foreground: oklch(0.22 0.015 70);
+  --secondary: oklch(0.29 0.017 68);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.31 0.018 68);
+  --muted-foreground: oklch(0.74 0.03 80);
+  --accent: oklch(0.34 0.025 72);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.38 0.022 72);
+  --input: oklch(0.42 0.024 72);
+  --ring: var(--primary);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

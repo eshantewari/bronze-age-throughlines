@@ -11,7 +11,7 @@ export const getDraftExperience = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin.from("lh_experiences").select(LH_SELECT).eq("id", data.id).maybeSingle();
     if (error) throw new Error(error.message);
-    return row ? normalizeExperience(row) : null;
+    return row ? normalizeExperience(row, { allowPending: true }) : null;
   });
 
 export const listDraftExperiences = createServerFn({ method: "GET" })

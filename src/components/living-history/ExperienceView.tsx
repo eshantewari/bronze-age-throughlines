@@ -20,7 +20,7 @@ export function ExperienceView({ experience }: { experience: LhExperience }) {
         {/* The stage's aspect matches the image so hotspot percentages map to image content, never letterboxing. */}
         <div className="relative w-full overflow-hidden rounded-md border border-border bg-secondary" style={{ aspectRatio: ratio }}>
           {scene.hero ? (
-            <img src={scene.hero.url} alt={scene.hero.title} className="absolute inset-0 h-full w-full"
+            <img src={scene.hero.url} alt={scene.hero.title} className="absolute inset-0 h-full w-full object-cover"
               onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth) setRatio(i.naturalWidth / i.naturalHeight); }} />
           ) : (
             <div className="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(135deg,var(--secondary)_0_14px,var(--muted)_14px_28px)] p-6 text-center">
@@ -43,7 +43,15 @@ export function ExperienceView({ experience }: { experience: LhExperience }) {
             <span className="absolute bottom-2 left-2 rounded-sm bg-background/90 px-2 py-0.5 text-[11px] font-medium">Interpretive reconstruction</span>
           )}
         </div>
-        {scene.hero && <MediaCredit media={scene.hero} />}
+        {scene.hero && (
+          <div className="space-y-1">
+            <p className="text-sm leading-relaxed">{scene.hero.attribution_text}</p>
+            {scene.hero.review_status !== "verified" && (
+              <p className="text-xs font-medium text-primary">Image pending rights and archaeological review — draft preview only.</p>
+            )}
+            <MediaCredit media={scene.hero} />
+          </div>
+        )}
         <p className="text-xs italic text-muted-foreground">{scene.disclaimer}</p>
         <EvidencePanel assertions={all} />
       </div>
@@ -101,10 +109,10 @@ function HotspotDetail({ hotspot, hideTitle }: { hotspot: LhHotspot; hideTitle?:
 function MediaCredit({ media }: { media: LhMedia }) {
   return (
     <p className="text-[11px] leading-relaxed text-muted-foreground">
-      {media.attribution_text} · © {media.rights_holder} ·{" "}
+      © {media.rights_holder} ·{" "}
       {media.license_url ? <a href={media.license_url} target="_blank" rel="noreferrer" className="underline">{media.license_name}</a> : media.license_name}
       {media.object_identifier && <> · {media.object_identifier}</>}
-      {" · "}<a href={media.source_page_url} target="_blank" rel="noreferrer" className="underline">Object page</a>
+      {" · "}<a href={media.source_page_url} target="_blank" rel="noreferrer" className="underline">Source page</a>
     </p>
   );
 }
