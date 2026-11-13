@@ -60,13 +60,15 @@ export const LH_SELECT = `
         lh_hotspot_media(display_order, lh_media(*)),
         lh_hotspot_assertions(lh_assertions(*, lh_assertion_sources(citation_detail, sources(*))))))`;
 
-export function normalizeExperience(d: any): LhExperience {
+/** allowPending is for the editor's draft preview only; published pages always require verified media. */
+export function normalizeExperience(d: any, { allowPending = false }: { allowPending?: boolean } = {}): LhExperience {
+  const okMedia = (m: any) => (allowPending ? !!m && m.review_status !== "rejected" && /^https:\/\/\S+$/.test(m.url ?? "") : displayableMedia(m));
   const scenes: LhScene[] = [...(d.lh_scenes ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((s: any) => ({
     id: s.id, title: s.title, description: s.description, disclaimer: s.reconstruction_disclaimer,
-    hero: displayableMedia(s.hero) ? s.hero : null,
+    hero: okMedia(s.hero) ? s.hero : null,
     hotspots: [...(s.lh_hotspots ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((h: any) => ({
       id: h.id, label: h.label, x: Number(h.x_percent), y: Number(h.y_percent), summary: h.summary,
-      media: [...(h.lh_hotspot_media ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((m: any) => m.lh_media).filter(displayableMedia),
+      media: [...(h.lh_hotspot_media ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((m: any) => m.lh_media).filter(okMedia),
       assertions: visibleAssertions((h.lh_hotspot_assertions ?? []).map((ha: any) => ha.lh_assertions).filter(Boolean).map((a: any) => ({
         ...a, sources: (a.lh_assertion_sources ?? []).filter((x: any) => x.sources).map((x: any) => ({ ...x.sources, citation_detail: x.citation_detail })),
       }))),
