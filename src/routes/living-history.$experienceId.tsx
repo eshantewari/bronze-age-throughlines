@@ -42,6 +42,11 @@ function Page() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        {data.status !== "published" && (
+          <p className="mb-4 rounded-md border border-dashed border-border bg-secondary px-3 py-2 text-xs text-muted-foreground">
+            Draft preview — visible only in the editor preview, not on the published site.
+          </p>
+        )}
         <h1 className="text-3xl leading-tight sm:text-4xl">{data.title}</h1>
         <p className="mt-1 text-muted-foreground">
           {data.subtitle && <>{data.subtitle} · </>}{data.region_label} · {formatBce(data.start_year_bce, data.end_year_bce)}

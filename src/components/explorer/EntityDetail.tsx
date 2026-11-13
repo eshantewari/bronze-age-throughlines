@@ -35,7 +35,7 @@ function LivingHistoryCta({ entityId, window }: { entityId: string; window?: { f
       {eligible.map((e) => (
         <Link key={e.id} to="/living-history/$experienceId" params={{ experienceId: e.id }}
           className="flex min-h-11 items-center justify-between rounded-md border border-primary/40 bg-primary/5 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10">
-          <span>Explore Living History<span className="block text-xs font-normal text-muted-foreground">{e.title}</span></span>
+          <span>Explore Living History<span className="block text-xs font-normal text-muted-foreground">{e.title}{e.status !== "published" ? " · Draft preview" : ""}</span></span>
           <span aria-hidden>→</span>
         </Link>
       ))}
