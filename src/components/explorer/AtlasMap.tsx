@@ -736,7 +736,7 @@ export default function AtlasMap({
   // Pan into the unobscured map area without changing the user's zoom — only
   // when the selection itself changes, so timeline/filter updates never drag
   // the user back to their marker while exploring elsewhere.
-  const pannedSelectionRef = useRef<string | null>(null);
+  const pannedSelectionRef = useRef<string | null>(atlasSnapshot.camera ? selectedId : null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !selectedId) {
