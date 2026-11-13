@@ -29,6 +29,13 @@
       "when": 1794191735339,
       "tag": "0003_create_population_density_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794535959544,
+      "tag": "0004_living_history_v03",
+      "breakpoints": true
     }
   ]
 }
