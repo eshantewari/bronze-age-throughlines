@@ -26,7 +26,7 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function LivingHistoryCta({ entityId, window }: { entityId: string; window?: { fromBce: number | null; toBce: number | null } }) {
+function LivingHistoryCta({ entityId, window }: { entityId: string; window?: { fromBce: number | null; toBce: number | null } | undefined }) {
   const { data } = useQuery(publishedExperiencesQuery(entityId));
   const eligible = (data ?? []).filter((e) => !window || experienceEligible(e, window.fromBce, window.toBce));
   if (!eligible.length) return null;
@@ -43,7 +43,7 @@ function LivingHistoryCta({ entityId, window }: { entityId: string; window?: { f
   );
 }
 
-export function EntityDetail({ entity, showSources = false, window }: { entity: Entity; showSources?: boolean; window?: { fromBce: number | null; toBce: number | null } }) {
+export function EntityDetail({ entity, showSources = false, window }: { entity: Entity; showSources?: boolean; window?: { fromBce: number | null; toBce: number | null } | undefined }) {
   const umbrella = entity.entity_type === "umbrella_term";
   return (
     <article className="space-y-6">
