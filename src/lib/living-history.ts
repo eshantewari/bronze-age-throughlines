@@ -46,35 +46,45 @@ export const publishedExperiencesQuery = (entityId: string) => queryOptions({
   queryKey: ["lh-experiences", entityId],
   queryFn: async () => {
     const { data, error } = await supabase.from("lh_experiences")
-      .select("id,title,start_year_bce,end_year_bce").eq("entity_id", entityId).eq("status", "published");
+      .select("id,title,start_year_bce,end_year_bce,status").eq("entity_id", entityId).eq("status", "published");
     if (error) throw error;
-    return data;
+    if (!import.meta.env.DEV) return data;
+    const { listDraftExperiences } = await import("@/lib/living-history.functions");
+    return [...data, ...(await listDraftExperiences({ data: { entityId } }))];
   },
 });
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+export const LH_SELECT = `
+      *, lh_scenes(*, hero:lh_media(*), lh_hotspots(*,
+        lh_hotspot_media(display_order, lh_media(*)),
+        lh_hotspot_assertions(lh_assertions(*, lh_assertion_sources(citation_detail, sources(*))))))`;
+
+export function normalizeExperience(d: any): LhExperience {
+  const scenes: LhScene[] = [...(d.lh_scenes ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((s: any) => ({
+    id: s.id, title: s.title, description: s.description, disclaimer: s.reconstruction_disclaimer,
+    hero: displayableMedia(s.hero) ? s.hero : null,
+    hotspots: [...(s.lh_hotspots ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((h: any) => ({
+      id: h.id, label: h.label, x: Number(h.x_percent), y: Number(h.y_percent), summary: h.summary,
+      media: [...(h.lh_hotspot_media ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((m: any) => m.lh_media).filter(displayableMedia),
+      assertions: visibleAssertions((h.lh_hotspot_assertions ?? []).map((ha: any) => ha.lh_assertions).filter(Boolean).map((a: any) => ({
+        ...a, sources: (a.lh_assertion_sources ?? []).filter((x: any) => x.sources).map((x: any) => ({ ...x.sources, citation_detail: x.citation_detail })),
+      }))),
+    })),
+  }));
+  const { lh_scenes: _omit, ...rest } = d;
+  return { ...rest, scenes };
+}
+
+/** Drafts are readable only in the editor preview (dev server); the published app sees published rows only. */
 export const experienceQuery = (id: string) => queryOptions({
   queryKey: ["lh-experience", id],
   queryFn: async (): Promise<LhExperience | null> => {
-    const { data, error } = await supabase.from("lh_experiences").select(`
-      *, lh_scenes(*, hero:lh_media(*), lh_hotspots(*,
-        lh_hotspot_media(display_order, lh_media(*)),
-        lh_hotspot_assertions(lh_assertions(*, lh_assertion_sources(citation_detail, sources(*))))))`)
-      .eq("id", id).eq("status", "published").maybeSingle();
+    const { data, error } = await supabase.from("lh_experiences").select(LH_SELECT).eq("id", id).eq("status", "published").maybeSingle();
     if (error) throw error;
-    if (!data) return null;
-    const d = data as any;
-    const scenes: LhScene[] = [...(d.lh_scenes ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((s: any) => ({
-      id: s.id, title: s.title, description: s.description, disclaimer: s.reconstruction_disclaimer,
-      hero: displayableMedia(s.hero) ? s.hero : null,
-      hotspots: [...(s.lh_hotspots ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((h: any) => ({
-        id: h.id, label: h.label, x: Number(h.x_percent), y: Number(h.y_percent), summary: h.summary,
-        media: [...(h.lh_hotspot_media ?? [])].sort((a: any, b: any) => a.display_order - b.display_order).map((m: any) => m.lh_media).filter(displayableMedia),
-        assertions: visibleAssertions((h.lh_hotspot_assertions ?? []).map((ha: any) => ha.lh_assertions).filter(Boolean).map((a: any) => ({
-          ...a, sources: (a.lh_assertion_sources ?? []).filter((x: any) => x.sources).map((x: any) => ({ ...x.sources, citation_detail: x.citation_detail })),
-        }))),
-      })),
-    }));
-    return { ...d, scenes };
+    if (data) return normalizeExperience(data);
+    if (!import.meta.env.DEV) return null;
+    const { getDraftExperience } = await import("@/lib/living-history.functions");
+    return getDraftExperience({ data: { id } });
   },
 });
