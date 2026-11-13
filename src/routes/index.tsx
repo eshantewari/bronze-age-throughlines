@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { activeAtlasSelection } from "@/lib/atlas-selection";
 import { AtlasFallback } from "@/components/explorer/AtlasFallback";
+import { atlasSnapshot } from "@/lib/atlas-snapshot";
 
 const AtlasMap = lazy(() => import("@/components/explorer/AtlasMap"));
 const SvgAtlasMap = lazy(() => import("@/components/explorer/SvgAtlasMap"));
@@ -80,13 +81,14 @@ function Atlas() {
   const [mapUnavailable, setMapUnavailable] = useState(false);
   const [fallbackList, setFallbackList] = useState(false);
   const { data: entities } = useSuspenseQuery(entitiesQuery());
-  const [filters, setFilters] = useState<Filters>({
+  // Restore in-memory atlas state after SPA navigation (e.g. returning from Living History).
+  const [filters, setFilters] = useState<Filters>(() => atlasSnapshot.filters ?? {
     ...EMPTY_FILTERS,
     fromBce: TIMELINE_MIN_BCE,
     toBce: TIMELINE_MAX_BCE,
   });
   const { entity: rememberedId } = Route.useSearch();
-  const playback = useHistoryPlayback();
+  const playback = useHistoryPlayback(atlasSnapshot.playback);
   const camera = useAtlasCamera();
   const effectiveFilters = useMemo(() => playback.mode === "history"
     ? { ...filters, fromBce: playback.year, toBce: playback.year } : filters,
@@ -141,7 +143,12 @@ function Atlas() {
       selectedId && inWindow.has(selectedId) ? (relData ?? []).filter((r) => inWindow.has(r.other.id) && overlapsWindow(r.start_year_bce, r.end_year_bce, effectiveFilters.fromBce, effectiveFilters.toBce)) : [],
     [selectedId, relData, inWindow, effectiveFilters.fromBce, effectiveFilters.toBce],
   );
-  const [layers, setLayers] = useState<LayerVisibility>(DEFAULT_LAYERS);
+  const [layers, setLayers] = useState<LayerVisibility>(() => atlasSnapshot.layers ?? DEFAULT_LAYERS);
+  useEffect(() => {
+    atlasSnapshot.filters = filters;
+    atlasSnapshot.layers = layers;
+    atlasSnapshot.playback = { mode: playback.mode, year: playback.year, speed: playback.speed };
+  }, [filters, layers, playback.mode, playback.year, playback.speed]);
   const { data: densitySnaps } = useQuery(densitySnapshotsQuery());
   // The density backdrop always shows the single nearest real snapshot year.
   const densitySnap = useMemo(
@@ -301,7 +308,7 @@ function Atlas() {
           </div>
           <div className="px-6 py-6">
             {selected ? (
-              <EntityDetail entity={selected} />
+              <EntityDetail entity={selected} window={{ fromBce: effectiveFilters.fromBce, toBce: effectiveFilters.toBce }} />
             ) : (
               <p className="text-sm text-muted-foreground">No entity found with ID {selectedId}.</p>
             )}

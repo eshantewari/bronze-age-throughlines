@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as EntityIdRouteImport } from './routes/entity.$id'
+import { Route as LivingHistoryExperienceIdRouteImport } from './routes/living-history.$experienceId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,50 @@ const EntityIdRoute = EntityIdRouteImport.update({
   path: '/entity/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LivingHistoryExperienceIdRoute =
+  LivingHistoryExperienceIdRouteImport.update({
+    id: '/living-history/$experienceId',
+    path: '/living-history/$experienceId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/entity/$id': typeof EntityIdRoute
+  '/living-history/$experienceId': typeof LivingHistoryExperienceIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/entity/$id': typeof EntityIdRoute
+  '/living-history/$experienceId': typeof LivingHistoryExperienceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/entity/$id': typeof EntityIdRoute
+  '/living-history/$experienceId': typeof LivingHistoryExperienceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/entity/$id'
+  fullPaths: '/' | '/about' | '/entity/$id' | '/living-history/$experienceId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/entity/$id'
-  id: '__root__' | '/' | '/about' | '/entity/$id'
+  to: '/' | '/about' | '/entity/$id' | '/living-history/$experienceId'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/entity/$id'
+    | '/living-history/$experienceId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   EntityIdRoute: typeof EntityIdRoute
+  LivingHistoryExperienceIdRoute: typeof LivingHistoryExperienceIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +98,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntityIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/living-history/$experienceId': {
+      id: '/living-history/$experienceId'
+      path: '/living-history/$experienceId'
+      fullPath: '/living-history/$experienceId'
+      preLoaderRoute: typeof LivingHistoryExperienceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +112,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   EntityIdRoute: EntityIdRoute,
+  LivingHistoryExperienceIdRoute: LivingHistoryExperienceIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
