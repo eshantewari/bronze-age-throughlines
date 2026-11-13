@@ -47,7 +47,7 @@ export function ExperienceView({ experience }: { experience: LhExperience }) {
           <div className="space-y-1">
             <p className="text-sm leading-relaxed">{scene.hero.attribution_text}</p>
             {scene.hero.review_status !== "verified" && (
-              <p className="text-xs font-medium text-primary">Image pending rights and archaeological review — draft preview only.</p>
+              <p className="text-xs font-medium text-primary">Image pending archaeological review — draft preview only.</p>
             )}
             <MediaCredit media={scene.hero} />
           </div>

@@ -177,8 +177,13 @@
   color: var(--foreground);
 }
 
-/* Rustic warm-brown surface for Living History pages, taken from the reconstruction artwork; scoped so the atlas and entity pages keep their own tokens. */
-.living-history {
+/* Rustic warm-brown app surface taken from the Living History artwork; the map basemap keeps its own --map-* tokens and floating panels keep .atlas-panel. */
+.rustic {
+  --umbrella: oklch(0.78 0.1 305);
+  --evidence-green-soft: oklch(0.34 0.05 155);
+  --evidence-yellow-soft: oklch(0.36 0.06 90);
+  --evidence-red-soft: oklch(0.34 0.06 28);
+  --umbrella-soft: oklch(0.32 0.04 305);
   --background: oklch(0.235 0.014 68);
   --foreground: oklch(0.9 0.03 82);
   --card: oklch(0.27 0.016 68);
