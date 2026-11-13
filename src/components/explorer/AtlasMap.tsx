@@ -1,3 +1,4 @@
+import { atlasSnapshot } from "@/lib/atlas-snapshot";
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -203,8 +204,10 @@ export default function AtlasMap({
       map = new mapboxgl.Map({
       container: container.current,
       style: "mapbox://styles/mapbox/light-v11",
-      bounds: INITIAL_BOUNDS,
-      fitBoundsOptions: { padding: { top: 40, left: 340, right: 40, bottom: 160 } },
+      ...(atlasSnapshot.camera ? { center: atlasSnapshot.camera.center, zoom: atlasSnapshot.camera.zoom } : {
+        bounds: INITIAL_BOUNDS,
+        fitBoundsOptions: { padding: { top: 40, left: 340, right: 40, bottom: 160 } },
+      }),
       projection: "mercator",
       attributionControl: true,
       dragRotate: false,
@@ -421,6 +424,8 @@ export default function AtlasMap({
     mapRef.current = map;
     if (import.meta.env.DEV) (window as unknown as { __tlMap?: mapboxgl.Map }).__tlMap = map;
     return () => {
+      const c = map.getCenter();
+      atlasSnapshot.camera = { center: [c.lng, c.lat], zoom: map.getZoom() };
       map.remove();
       mapRef.current = null;
     };
@@ -731,7 +736,7 @@ export default function AtlasMap({
   // Pan into the unobscured map area without changing the user's zoom — only
   // when the selection itself changes, so timeline/filter updates never drag
   // the user back to their marker while exploring elsewhere.
-  const pannedSelectionRef = useRef<string | null>(null);
+  const pannedSelectionRef = useRef<string | null>(atlasSnapshot.camera ? selectedId : null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !selectedId) {

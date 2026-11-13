@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { experienceEligible, publishedExperiencesQuery } from "@/lib/living-history";
 import { ENTITY_TYPE_LABEL, formatBce, isSupplementalCandidate, type Entity } from "@/lib/entities";
 import { ConfidenceLabel, EntityTypeBadge, EvidenceBadge } from "./badges";
 import { AliasList, ContactList, MovementList, PlaceList, RelationshipList, SourceList } from "./lists";
@@ -23,7 +26,24 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-export function EntityDetail({ entity, showSources = false }: { entity: Entity; showSources?: boolean }) {
+function LivingHistoryCta({ entityId, window }: { entityId: string; window?: { fromBce: number | null; toBce: number | null } | undefined }) {
+  const { data } = useQuery(publishedExperiencesQuery(entityId));
+  const eligible = (data ?? []).filter((e) => !window || experienceEligible(e, window.fromBce, window.toBce));
+  if (!eligible.length) return null;
+  return (
+    <div className="space-y-2">
+      {eligible.map((e) => (
+        <Link key={e.id} to="/living-history/$experienceId" params={{ experienceId: e.id }}
+          className="flex min-h-11 items-center justify-between rounded-md border border-primary/40 bg-primary/5 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10">
+          <span>Explore Living History<span className="block text-xs font-normal text-muted-foreground">{e.title}</span></span>
+          <span aria-hidden>→</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function EntityDetail({ entity, showSources = false, window }: { entity: Entity; showSources?: boolean; window?: { fromBce: number | null; toBce: number | null } | undefined }) {
   const umbrella = entity.entity_type === "umbrella_term";
   return (
     <article className="space-y-6">
@@ -43,6 +63,8 @@ export function EntityDetail({ entity, showSources = false }: { entity: Entity; 
         {entity.subtype && <p className="mt-1 text-muted-foreground">{entity.subtype}</p>}
         <p className="mt-1 text-xs text-muted-foreground">ID {entity.id}</p>
       </header>
+
+      <LivingHistoryCta entityId={entity.id} window={window} />
 
       {umbrella && (
         <div className="rounded-md border border-dashed border-umbrella/50 bg-umbrella-soft px-4 py-3 text-sm text-umbrella">

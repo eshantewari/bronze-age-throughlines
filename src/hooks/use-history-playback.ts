@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clampHistoryYear, HISTORY_END, HISTORY_START, historyYearAfter, type HistorySpeed, type TimelineMode } from "@/lib/history-playback";
 
-export function useHistoryPlayback() {
-  const [mode, setMode] = useState<TimelineMode>("range");
-  const [year, setYear] = useState(HISTORY_START);
-  const preciseYear = useRef(HISTORY_START);
+export function useHistoryPlayback(initial?: { mode: TimelineMode; year: number; speed: HistorySpeed }) {
+  const [mode, setMode] = useState<TimelineMode>(initial?.mode ?? "range");
+  const [year, setYear] = useState(initial?.year ?? HISTORY_START);
+  const preciseYear = useRef(initial?.year ?? HISTORY_START);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<HistorySpeed>(1);
+  const [speed, setSpeed] = useState<HistorySpeed>(initial?.speed ?? 1);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
