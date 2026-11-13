@@ -157,6 +157,339 @@ export type Database = {
           },
         ]
       }
+      lh_assertion_sources: {
+        Row: {
+          assertion_id: string
+          citation_detail: string | null
+          source_id: number
+        }
+        Insert: {
+          assertion_id: string
+          citation_detail?: string | null
+          source_id: number
+        }
+        Update: {
+          assertion_id?: string
+          citation_detail?: string | null
+          source_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lh_assertion_sources_assertion_id_fkey"
+            columns: ["assertion_id"]
+            isOneToOne: false
+            referencedRelation: "lh_assertions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lh_assertion_sources_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lh_assertions: {
+        Row: {
+          created_at: string
+          end_year_bce: number | null
+          evidence_class: string
+          experience_id: string
+          geographic_scope: string
+          id: string
+          qualification: string | null
+          review_status: string
+          start_year_bce: number | null
+          statement: string
+        }
+        Insert: {
+          created_at?: string
+          end_year_bce?: number | null
+          evidence_class: string
+          experience_id: string
+          geographic_scope: string
+          id: string
+          qualification?: string | null
+          review_status?: string
+          start_year_bce?: number | null
+          statement: string
+        }
+        Update: {
+          created_at?: string
+          end_year_bce?: number | null
+          evidence_class?: string
+          experience_id?: string
+          geographic_scope?: string
+          id?: string
+          qualification?: string | null
+          review_status?: string
+          start_year_bce?: number | null
+          statement?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lh_assertions_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: false
+            referencedRelation: "lh_experiences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lh_experiences: {
+        Row: {
+          created_at: string
+          editorial_note: string | null
+          end_year_bce: number
+          entity_id: string
+          id: string
+          region_label: string
+          start_year_bce: number
+          status: string
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          editorial_note?: string | null
+          end_year_bce: number
+          entity_id: string
+          id: string
+          region_label: string
+          start_year_bce: number
+          status?: string
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          editorial_note?: string | null
+          end_year_bce?: number
+          entity_id?: string
+          id?: string
+          region_label?: string
+          start_year_bce?: number
+          status?: string
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lh_experiences_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "ontology_entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lh_hotspot_assertions: {
+        Row: {
+          assertion_id: string
+          hotspot_id: string
+        }
+        Insert: {
+          assertion_id: string
+          hotspot_id: string
+        }
+        Update: {
+          assertion_id?: string
+          hotspot_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lh_hotspot_assertions_assertion_id_fkey"
+            columns: ["assertion_id"]
+            isOneToOne: false
+            referencedRelation: "lh_assertions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lh_hotspot_assertions_hotspot_id_fkey"
+            columns: ["hotspot_id"]
+            isOneToOne: false
+            referencedRelation: "lh_hotspots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lh_hotspot_media: {
+        Row: {
+          display_order: number
+          hotspot_id: string
+          media_id: string
+        }
+        Insert: {
+          display_order?: number
+          hotspot_id: string
+          media_id: string
+        }
+        Update: {
+          display_order?: number
+          hotspot_id?: string
+          media_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lh_hotspot_media_hotspot_id_fkey"
+            columns: ["hotspot_id"]
+            isOneToOne: false
+            referencedRelation: "lh_hotspots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lh_hotspot_media_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "lh_media"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lh_hotspots: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          label: string
+          scene_id: string
+          summary: string | null
+          x_percent: number
+          y_percent: number
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id: string
+          label: string
+          scene_id: string
+          summary?: string | null
+          x_percent: number
+          y_percent: number
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          label?: string
+          scene_id?: string
+          summary?: string | null
+          x_percent?: number
+          y_percent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lh_hotspots_scene_id_fkey"
+            columns: ["scene_id"]
+            isOneToOne: false
+            referencedRelation: "lh_scenes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lh_media: {
+        Row: {
+          attribution_text: string
+          created_at: string
+          id: string
+          license_name: string
+          license_url: string | null
+          media_kind: string
+          object_date_note: string | null
+          object_findspot: string | null
+          object_identifier: string | null
+          review_status: string
+          rights_holder: string
+          source_page_url: string
+          title: string
+          url: string
+        }
+        Insert: {
+          attribution_text: string
+          created_at?: string
+          id: string
+          license_name: string
+          license_url?: string | null
+          media_kind: string
+          object_date_note?: string | null
+          object_findspot?: string | null
+          object_identifier?: string | null
+          review_status?: string
+          rights_holder: string
+          source_page_url: string
+          title: string
+          url: string
+        }
+        Update: {
+          attribution_text?: string
+          created_at?: string
+          id?: string
+          license_name?: string
+          license_url?: string | null
+          media_kind?: string
+          object_date_note?: string | null
+          object_findspot?: string | null
+          object_identifier?: string | null
+          review_status?: string
+          rights_holder?: string
+          source_page_url?: string
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      lh_scenes: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          experience_id: string
+          hero_media_id: string | null
+          id: string
+          reconstruction_disclaimer: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          experience_id: string
+          hero_media_id?: string | null
+          id: string
+          reconstruction_disclaimer?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          experience_id?: string
+          hero_media_id?: string | null
+          id?: string
+          reconstruction_disclaimer?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lh_scenes_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: false
+            referencedRelation: "lh_experiences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lh_scenes_hero_media_fk"
+            columns: ["hero_media_id"]
+            isOneToOne: false
+            referencedRelation: "lh_media"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       movement_assertions: {
         Row: {
           created_at: string
